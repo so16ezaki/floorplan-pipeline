@@ -15,7 +15,11 @@ Phase 1: 敷地 → グリッド変換
 from __future__ import annotations
 import numpy as np
 from .base import BasePhase
-from config import SITE_SHAPES, DEFAULT_ENTRANCE, CELL_SIZE_M, COARSE_H, COARSE_W
+from config import (
+    SITE_SHAPES, ENTRANCE_BY_SIDE, DEFAULT_ENTRANCE,
+    DEFAULT_ENTRANCE_SIDE, CELL_SIZE_M, COARSE_H, COARSE_W,
+    SCALE, TATAMI_M2,
+)
 
 
 class Phase01SiteGrid(BasePhase):
@@ -23,40 +27,73 @@ class Phase01SiteGrid(BasePhase):
     name = "敷地→グリッド変換"
 
     def execute(self, inputs: dict) -> dict:
-        shape       = inputs["shape"]
-        coarse_h    = inputs.get("coarse_h", COARSE_H)
-        coarse_w    = inputs.get("coarse_w", COARSE_W)
-        cell_size_m = inputs.get("cell_size_m", CELL_SIZE_M)
-        entrance    = inputs.get("entrance") or DEFAULT_ENTRANCE.get(shape, (coarse_h - 1, coarse_w // 2))
+        shape         = inputs["shape"]
+        cell_size_m   = inputs.get("cell_size_m", CELL_SIZE_M)
+        scale         = inputs.get("scale", SCALE)
+        entrance_side = inputs.get("entrance_side", DEFAULT_ENTRANCE_SIDE)
 
         # ── マスク取得 ────────────────────────────────────────────
         raw = SITE_SHAPES.get(shape)
         if raw is None:
             raise ValueError(f"未知の形状: {shape}。使用可能: {list(SITE_SHAPES)}")
-
         site_mask = np.array(raw, dtype=bool)
 
+        # coarse_h / coarse_w は site_mask.shape から導出する（可変サイズ対応）
+        coarse_h, coarse_w = site_mask.shape
+
+        # 玄関: 明示指定 > entrance_side ルックアップ > fallback
+        entrance = inputs.get("entrance")
+        if entrance is None:
+            sides = ENTRANCE_BY_SIDE.get(shape, {})
+            entrance = sides.get(entrance_side) \
+                       or DEFAULT_ENTRANCE.get(shape, (coarse_h - 1, coarse_w // 2))
+
+        # ── ハード制約: 玄関は必ず敷地内の有効セル ─────────────
+        # 玄関が敷地外 or グリッド外にある住宅は統計・物理的に存在しない。
+        # 明示 entrance が不正な場合は ValueError を投げ、呼び出し側に修正を
+        # 促す (silent に fallback すると下流で非整合が発生する)。
+        er, ec = entrance
+        if not (0 <= er < coarse_h and 0 <= ec < coarse_w):
+            raise ValueError(
+                f"玄関 {entrance} が粗グリッド範囲 "
+                f"(0..{coarse_h-1}, 0..{coarse_w-1}) 外"
+            )
+        if not bool(site_mask[er, ec]):
+            raise ValueError(
+                f"玄関 {entrance} が敷地外セル (shape={shape})"
+            )
+
         # ── 統計 ─────────────────────────────────────────────────
+        # 粗セル寸法 = fine cell × SCALE (Phase 1 は粗グリッドで処理)
+        coarse_cell_m  = cell_size_m * scale
+        coarse_cell_m2 = coarse_cell_m ** 2
         valid_cells    = int(site_mask.sum())
         total_cells    = coarse_h * coarse_w
         exterior_cells = self._count_exterior_touching(site_mask, coarse_h, coarse_w)
-        area_m2        = round(valid_cells * (cell_size_m ** 2), 1)
+        area_m2        = round(valid_cells * coarse_cell_m2, 1)
+        area_tatami    = round(area_m2 / TATAMI_M2, 1)
+        side_h_m       = coarse_h * coarse_cell_m
+        side_w_m       = coarse_w * coarse_cell_m
 
         stats = {
             "有効セル数":     valid_cells,
             "総セル数":       total_cells,
             "外壁接触セル数": exterior_cells,
             "玄関位置":       f"({entrance[0]}, {entrance[1]})",
-            "実敷地面積":     f"{area_m2}㎡",
+            "粗グリッド":     f"{coarse_h}×{coarse_w} (1セル={coarse_cell_m:.2f}m)",
+            "敷地外形":       f"{side_h_m:.1f}×{side_w_m:.1f}m",
+            "実敷地面積":     f"{area_m2}㎡ ({area_tatami}畳)",
         }
 
         return dict(
-            site_mask    = site_mask,
-            entrance     = entrance,
-            coarse_h     = coarse_h,
-            coarse_w     = coarse_w,
-            cell_size_m  = cell_size_m,
-            stats        = stats,
+            grid_type      = "site_mask",
+            site_mask      = site_mask,
+            entrance       = entrance,
+            entrance_side  = entrance_side,
+            coarse_h       = coarse_h,
+            coarse_w       = coarse_w,
+            cell_size_m    = cell_size_m,
+            stats          = stats,
         )
 
     # ─────────────────────────────────────────────────────────────
