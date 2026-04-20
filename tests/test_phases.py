@@ -949,6 +949,104 @@ class TestPhase04:
         )
         assert touches, f"entrance ({r},{c}) が外壁に接していない"
 
+    # ── Phase 4 ヘルパ (shape × side で Phase 1-4 を実行) ───────
+    @staticmethod
+    def _run_p4(shape, side):
+        from phases import Phase01SiteGrid, Phase02Precompute, Phase03Zoning, Phase04Upscale
+        p1 = Phase01SiteGrid()(dict(
+            shape=shape, cell_size_m=CELL_SIZE_M, entrance_side=side))
+        p2 = Phase02Precompute()(dict(p1))
+        p3 = Phase03Zoning()(dict(p2))
+        ctx = {**p2, **p3, "scale": SCALE}
+        return Phase04Upscale()(ctx), p3
+
+    # ── ハード NG (絶対に存在しない Phase 4 出力) ──────────────
+    @pytest.mark.parametrize("shape", ["rectangle", "L字", "細長"])
+    @pytest.mark.parametrize("side", ["south", "north"])
+    def test_hard_fine_entrance_inside_site(self, shape, side):
+        """ハード: fine entrance は必ず fine_mask=True で外壁接触。"""
+        p4, _ = self._run_p4(shape, side)
+        r, c = p4["entrance"]
+        site = p4["site_mask"]
+        H, W = site.shape
+        assert 0 <= r < H and 0 <= c < W, f"{shape}/{side}: 玄関 {(r, c)} 範囲外"
+        assert bool(site[r, c]), f"{shape}/{side}: 玄関が fine 敷地外"
+        touches = any(
+            not (0 <= r + dr < H and 0 <= c + dc < W and site[r + dr, c + dc])
+            for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1))
+        )
+        assert touches, f"{shape}/{side}: 玄関が外壁に接していない"
+
+    @pytest.mark.parametrize("shape", ["rectangle", "L字", "細長"])
+    @pytest.mark.parametrize("side", ["south", "north"])
+    def test_hard_wet_stays_inside_site(self, shape, side):
+        """ハード: fine_wet は fine_mask 内部に収まる (敷地外に wet が漏れない)。"""
+        p4, _ = self._run_p4(shape, side)
+        assert not p4["wet_mask"][~p4["site_mask"]].any(), \
+            f"{shape}/{side}: wet が敷地外に漏れている"
+
+    @pytest.mark.parametrize("shape", ["rectangle", "L字", "細長"])
+    @pytest.mark.parametrize("side", ["south", "north"])
+    def test_hard_cell_count_scales_by_scale_squared(self, shape, side):
+        """ハード: PUB/PRI セル数が粗→細で scale² 倍 (Kron 保存則)。"""
+        p4, p3 = self._run_p4(shape, side)
+        coarse_pub = int((p3["zone_grid"] == int(Zone.PUBLIC)).sum())
+        coarse_pri = int((p3["zone_grid"] == int(Zone.PRIVATE)).sum())
+        fine_pub   = int((p4["zone_grid"] == int(Zone.PUBLIC)).sum())
+        fine_pri   = int((p4["zone_grid"] == int(Zone.PRIVATE)).sum())
+        assert fine_pub == coarse_pub * SCALE * SCALE, \
+            f"{shape}/{side}: PUB {coarse_pub}→{fine_pub} (×{SCALE*SCALE} 期待)"
+        assert fine_pri == coarse_pri * SCALE * SCALE, \
+            f"{shape}/{side}: PRI {coarse_pri}→{fine_pri} (×{SCALE*SCALE} 期待)"
+
+    # ── 推奨/一般 (マップ/メタ情報 passthrough) ─────────────────
+    def test_general_all_upscaled_maps_present(self):
+        """推奨: 上流 (Phase 2) 全マップが upscaled 版として出力に存在。"""
+        p4, _ = self._run_p4("rectangle", "south")
+        for k in ("south_map", "dist_map", "ext_map",
+                  "pub_bias", "pri_bias", "wet_bias"):
+            assert k in p4, f"キー {k} が Phase 4 出力に無い"
+            assert p4[k].shape == (p4["fine_h"], p4["fine_w"]), \
+                f"{k} shape ズレ"
+
+    def test_general_dir_maps_has_8_directions(self):
+        """推奨: dir_maps は 8 方位キーを保持 (upscale 後も欠落しない)。"""
+        p4, _ = self._run_p4("rectangle", "south")
+        expected = {"north", "northeast", "east", "southeast",
+                    "south", "southwest", "west", "northwest"}
+        assert "dir_maps" in p4
+        assert set(p4["dir_maps"].keys()) == expected
+
+    def test_general_effective_stats_passthrough(self):
+        """推奨: effective_stats は Phase 2 からそのまま引き継がれる。"""
+        p4, _ = self._run_p4("rectangle", "south")
+        assert "effective_stats" in p4
+        for kind in ("public", "private", "wet"):
+            s = sum(p4["effective_stats"][kind].values())
+            assert abs(s - 1.0) < 1e-6, f"{kind} 再正規化崩壊"
+
+    # ── 徹底 (全 shape × 全 side で Kron 保存 + 境界) ─────────
+    @pytest.mark.thorough
+    @pytest.mark.parametrize("shape", list(SITE_SHAPES.keys()))
+    @pytest.mark.parametrize("side", ["north", "south", "east", "west"])
+    def test_thorough_kron_and_entrance(self, shape, side):
+        """徹底: 全 (shape × side) で Kron 保存 + 玄関が fine 敷地内外壁。"""
+        p4, p3 = self._run_p4(shape, side)
+        tag = f"{shape}/{side}"
+        # shape
+        H, W = p4["site_mask"].shape
+        assert H == p3["coarse_h"] * SCALE and W == p3["coarse_w"] * SCALE, \
+            f"{tag}: fine shape 不整合"
+        # 玄関 fine 敷地内
+        r, c = p4["entrance"]
+        assert bool(p4["site_mask"][r, c]), f"{tag}: fine 玄関 外"
+        # Kron cell count
+        for z in (Zone.PUBLIC, Zone.PRIVATE):
+            coarse = int((p3["zone_grid"] == int(z)).sum())
+            fine   = int((p4["zone_grid"] == int(z)).sum())
+            assert fine == coarse * SCALE * SCALE, \
+                f"{tag}: zone={int(z)} coarse={coarse} fine={fine}"
+
 
 # ── Phase 5 ───────────────────────────────────────────────────────────
 class TestPhase05:
