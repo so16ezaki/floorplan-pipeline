@@ -157,6 +157,65 @@
   .room-pill .rn { font-size:10px; color:var(--tx1); }
   .room-pill .ra { font-size:10px; color:var(--tx2); }
 
+  /* ── Unified panel headings ── */
+  .panel-h { font-size:11px; font-weight:500; color:var(--tx1); margin:10px 0 6px;
+             padding-bottom:3px; border-bottom:1px solid var(--bg3);
+             display:flex; align-items:center; gap:6px; }
+  .panel-h .panel-h-sub { font-weight:400; color:var(--tx2); font-size:10px; margin-left:auto; }
+  .panel-h:first-child { margin-top:0; }
+
+  /* ── Score groups (unified for P7/P8/P9/P10) ── */
+  .score-group { margin-bottom:10px; padding:8px 10px; background:var(--bg2);
+                 border:1px solid var(--bg3); border-radius:6px; }
+  .score-group-title { font-size:10px; font-weight:500; color:var(--tx1);
+                       margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .score-group-title .sg-tag { font-family:var(--font-mono); font-size:9px;
+                               color:var(--tx2); padding:1px 5px;
+                               background:var(--bg0); border-radius:3px; }
+  .score-row { display:grid; grid-template-columns:96px 52px 1fr auto; gap:8px;
+               align-items:center; margin-bottom:5px; font-size:11px; }
+  .score-row .sl { color:var(--tx1); }
+  .score-row .sv { font-family:var(--font-mono); text-align:right; font-weight:500; }
+  .score-row .st { background:var(--bg3); border-radius:3px; height:4px; overflow:hidden; }
+  .score-row .sf { height:100%; transition:width .4s; }
+  .score-row .sd { font-size:9px; color:var(--tx2); }
+  .score-row .delta { font-family:var(--font-mono); font-size:10px;
+                      padding:1px 5px; border-radius:3px; white-space:nowrap; }
+  .score-row .delta-up { background:color-mix(in srgb,var(--green) 18%,transparent); color:var(--green); }
+  .score-row .delta-dn { background:color-mix(in srgb,var(--red) 18%,transparent); color:var(--red); }
+  .score-row .delta-zero { color:var(--tx2); }
+
+  /* ── Evaluate-stage banner (P7-P10 shared ScoreSet indicator) ── */
+  .eval-banner { display:flex; align-items:stretch; gap:0; margin-bottom:14px;
+                 border:1px solid var(--tx2); border-radius:8px; overflow:hidden;
+                 background:var(--bg1); }
+  .eval-banner .eb-label { padding:8px 12px; font-size:10px; color:var(--tx2);
+                           background:var(--bg2); border-right:1px solid var(--tx2);
+                           display:flex; align-items:center; white-space:nowrap; }
+  .eval-banner .eb-steps { display:flex; flex:1; align-items:center; }
+  .eval-banner .eb-step { padding:6px 14px; font-size:11px; color:var(--tx2);
+                          flex:1; text-align:center; position:relative; }
+  .eval-banner .eb-step.active { color:var(--blue); font-weight:500;
+                                 background:color-mix(in srgb,var(--blue) 10%,transparent); }
+  .eval-banner .eb-step.done { color:var(--tx1); }
+  .eval-banner .eb-step + .eb-step::before { content:"→"; position:absolute;
+                          left:-7px; top:50%; transform:translateY(-50%);
+                          color:var(--tx2); font-size:10px; }
+  .eval-banner .eb-note { padding:6px 12px; font-size:10px; color:var(--tx2);
+                          background:var(--bg2); border-left:1px solid var(--tx2);
+                          display:flex; align-items:center; white-space:nowrap; }
+
+  /* ── Zone ratio bar (P3) ── */
+  .ratio-bar { display:flex; height:14px; border-radius:3px; overflow:hidden;
+               margin:6px 0 10px; border:1px solid var(--bg3); }
+  .ratio-bar .seg { font-size:9px; color:#fff; text-align:center; line-height:14px;
+                    font-family:var(--font-mono); }
+
+  /* ── Phase-specific info lines ── */
+  .kv-row { display:flex; gap:10px; font-size:11px; margin-bottom:3px; }
+  .kv-row .k { color:var(--tx2); min-width:80px; }
+  .kv-row .v { font-family:var(--font-mono); color:var(--tx0); }
+
   /* ── Loading overlay ── */
   #loading { position:fixed; inset:0; background:rgba(13,17,23,.85);
              display:flex; align-items:center; justify-content:center;
@@ -169,9 +228,53 @@
 <div id="topbar">
   <span class="label">敷地:</span>
   <div id="shape-btns"></div>
+  <span class="label" style="margin-left:14px">玄関:</span>
+  <div id="entrance-side-btns" style="display:flex;gap:4px"></div>
+  <button id="ctx-btn" onclick="toggleCtx()" style="padding:3px 10px;border-radius:4px;border:1px solid #666;background:transparent;color:#c9d1d9;cursor:pointer;margin-left:10px;">⚙ SiteContext</button>
   <button id="run-btn" onclick="rerun()">▶ 再実行</button>
+  <span style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap">
+    <button id="random-btn" onclick="rerunRandom()" title="ランダムシードで再実行 (施工主好みや確率要素が反映される)"
+            style="padding:3px 10px;border-radius:4px;border:1px solid #d29922;background:transparent;color:#d29922;cursor:pointer;">🎲 ランダム</button>
+    <input id="seed-input" type="number" value="0" min="0" max="99999" title="seed (ランダムで自動更新)"
+           style="width:58px;padding:2px 4px;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:3px;font-family:monospace;font-size:11px;">
+  </span>
   <span id="meta">6²→×4 / GA 25世代</span>
 </div>
+
+<!-- SiteContext panel -->
+<div id="ctx-panel" style="display:none;padding:10px 14px;background:#161b22;border-bottom:1px solid #30363d;">
+  <div style="display:flex;gap:10px;align-items:flex-start;">
+    <div style="flex:1;">
+      <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+        <button class="preset-btn" onclick="loadPreset('default')">デフォルト</button>
+        <button class="preset-btn" onclick="loadPreset('north_living')">北リビング</button>
+        <button class="preset-btn" onclick="loadPreset('south_blocked')">南隣家</button>
+        <button class="preset-btn" onclick="loadPreset('view_east')">東眺望</button>
+        <button class="preset-btn" onclick="loadPreset('no_kasou')">家相不問</button>
+        <button class="preset-btn" onclick="loadPreset('rotated45')">真北+45°</button>
+      </div>
+      <textarea id="ctx-json" spellcheck="false" style="width:100%;min-height:120px;font-family:monospace;font-size:11px;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;padding:6px;border-radius:4px;">{}</textarea>
+    </div>
+    <div style="width:280px;font-size:11px;color:#8b949e;line-height:1.5;">
+      <b style="color:#c9d1d9;">SiteContext 入力欄</b><br>
+      JSON 形式で外部要件を記述。空 <code>{}</code> は統計デフォルト。<br>
+      <br>
+      主なキー:<br>
+      • <code>obstruction</code>: {"south":0.8} 方位遮蔽率<br>
+      • <code>view_sides</code>: {"east":0.4} 眺望加点<br>
+      • <code>avoid_west_sun</code>: true<br>
+      • <code>honor_kasou</code>: true (鬼門回避)<br>
+      • <code>prefer_north_living</code>: true<br>
+      • <code>north_rotation_deg</code>: 45<br>
+      <br>
+      再実行ボタンで適用。
+    </div>
+  </div>
+</div>
+<style>
+.preset-btn { padding:2px 8px;font-size:11px;border:1px solid #30363d;border-radius:3px;background:#0d1117;color:#c9d1d9;cursor:pointer; }
+.preset-btn:hover { background:#21262d; }
+</style>
 
 <!-- Main layout -->
 <div id="main">
@@ -199,18 +302,211 @@ const T = {
   blue:"#58a6ff",green:"#3fb950",amber:"#d29922",
   red:"#f85149",purp:"#bc8cff",yellow:"#e3b341",
 };
-const ZONE_COLOR = {"1":"#4fc3f7","2":"#81c784","4":"#ce93d8","9":"#30363d","0":"#21262d"};
+const ZONE_COLOR = {"1":"#4fc3f7","2":"#81c784","9":"#30363d","0":"#21262d"};
+const ZONE_NM = {"0":"未割当","1":"パブリック","2":"プライベート","9":"敷地外"};
+const WET_COLOR = "#ffb74d";   // 水回りオーバーレイ
 const ROOM_CLR = {0:"transparent",1:"#FFD700",2:"#4CAF50",3:"#81C784",4:"#FF7043",
                   5:"#42A5F5",6:"#90CAF9",7:"#AB47BC",8:"#CE93D8",9:"#A1887F"};
 const ROOM_NM  = {0:"",1:"玄関",2:"LDK",3:"ダイニング",4:"キッチン",5:"寝室",6:"書斎",7:"浴室",8:"トイレ",9:"廊下"};
-const PH_ICON  = ["🗺","📊","🎨","🔍","🏠","🚪","📏","🧬","🔧","🏁"];
-const SCORE_DSC = ["居室の南面露出セル数/全外周セル数","窓アクセスあり割当セル数/全割当セル数",
-                   "割当済みセル数/有効敷地セル数","建蔽率≤0.85のチェック","部屋割当済み/有効敷地セル数"];
+
+// 凡例 HTML 生成ヘルパー
+function zoneLegend(keys, withWet) {
+  // keys: 表示するゾーン ID 配列 (省略時は PUBLIC/PRIVATE/敷地外)
+  const ks = keys || ["1","2","9"];
+  let html = `<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--tx1);margin-bottom:8px;padding:6px 8px;background:var(--bg2);border-radius:4px">
+    <span style="font-weight:500;color:var(--tx0)">凡例:</span>` +
+    ks.map(k=>`<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:12px;height:12px;background:${ZONE_COLOR[k]};border:1px solid var(--bg3);border-radius:2px"></span>${ZONE_NM[k]}</span>`).join("");
+  if (withWet) {
+    html += `<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:12px;height:12px;background:${WET_COLOR};border:1px solid var(--bg3);border-radius:2px;opacity:.7"></span>水回り（オーバーレイ）</span>`;
+  }
+  html += `</div>`;
+  return html;
+}
+function roomLegend(types) {
+  // types: 表示する RoomType ID 配列
+  const ts = types || [1,2,3,4,5,6,7,8,9];
+  return `<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--tx1);margin-bottom:8px;padding:6px 8px;background:var(--bg2);border-radius:4px">
+    <span style="font-weight:500;color:var(--tx0)">凡例:</span>` +
+    ts.map(t=>`<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:12px;height:12px;background:${ROOM_CLR[t]};border:1px solid var(--bg3);border-radius:2px"></span>${ROOM_NM[t]}</span>`).join("") +
+    `</div>`;
+}
+// Phase順: 1(🗺)2(📊)3(🎨)4(🔍)5(🏠)7(📏)8(🧬)9(🔧)10(🏁)11(🚪)
+const PH_ICON  = ["🗺","📊","🎨","🔍","🏠","📏","🧬","🔧","🏁","🚪"];
+
+// ── Unified 11-component ScoreSet (Phase 7 が定義 / Phase 8/9/10 で共有) ──
+// key / label / 説明 / グループ / 重み (total 加重平均の分子)
+const SCORE_SPEC = [
+  // 基礎 4 指標
+  {k:"south_score",     lbl:"採光(南面)",   grp:"primary",  w:1, dsc:"居室の南面露出セル数 / 全外周セル数"},
+  {k:"window_coverage", lbl:"窓カバレッジ", grp:"primary",  w:1, dsc:"外壁接触する部屋数 / 窓必要部屋数 (物置除く)"},
+  {k:"circulation_eff", lbl:"動線効率",     grp:"primary",  w:1, dsc:"割当済みセル数 / 有効敷地セル数"},
+  {k:"space_eff",       lbl:"空間効率",     grp:"primary",  w:1, dsc:"部屋割当済み / 有効敷地セル数"},
+  // 部屋品質 4 指標
+  {k:"min_size_score",  lbl:"最小セル充足", grp:"room",     w:1, dsc:"各部屋の min_cells を下回った部分のペナルティ (1=全部屋達成)"},
+  {k:"max_size_score",  lbl:"最大セル遵守", grp:"room",     w:1, dsc:"各部屋の max_cells を上回った分のペナルティ (1=全部屋遵守)"},
+  {k:"aspect_score",    lbl:"AR許容内率",   grp:"room",     w:1, dsc:"各部屋 bbox AR が max_ar を超えた分のペナルティ (1=全部屋許容内)"},
+  {k:"direction_fit",   lbl:"方位適合度",   grp:"room",     w:1, dsc:"各部屋の方位嗜好 (ROOM_DIRECTION_STATS) との一致度"},
+  // 形状 2 指標 (rect は加重平均対象、aspect_max は表示のみの参考値)
+  {k:"rect_score",      lbl:"矩形度",       grp:"shape",    w:1, dsc:"1 − セル厚み連動ペナルティ平均 (部屋形状の矩形らしさ)"},
+  {k:"aspect_max",      lbl:"最大AR",       grp:"shape",    w:0, dsc:"最大アスペクト比 (1=正方形、大きいほど細長 / 加重平均には非算入)"},
+  // ゾーン整合 1 指標 (重み 2)
+  {k:"mask_score",      lbl:"マスク整合",   grp:"mask",     w:2, dsc:"PUB/PRI/WET マスク外セル率から算出 (総合式で重み ×2)"},
+];
+const SCORE_GROUPS = [
+  {id:"primary", title:"基礎 4 指標",   tag:"南/窓/動線/空間"},
+  {id:"room",    title:"部屋品質 4 指標", tag:"min/max/AR/方位"},
+  {id:"shape",   title:"形状 2 指標",     tag:"矩形度 / 最大AR"},
+  {id:"mask",    title:"ゾーン整合 ×2",   tag:"PUB/PRI/WET"},
+];
+
+// ── スコア表示ユーティリティ ────────────────────────────────
+// 生値を 0-1 に正規化 (aspect_max のみ特別扱い: 1→1, 4→0)
+function scoreNorm(key, raw) {
+  if (raw === null || raw === undefined) return null;
+  if (key === "aspect_max") return Math.max(0, Math.min(1, 1 - (raw - 1) / 3));
+  return Math.max(0, Math.min(1, raw));
+}
+function scoreColor(disp) {
+  if (disp === null) return T.tx2;
+  return disp >= 0.8 ? T.green : disp >= 0.4 ? T.amber : T.red;
+}
+function scoreFmt(key, raw) {
+  if (raw === null || raw === undefined) return "—";
+  return key === "aspect_max" ? raw.toFixed(2) : raw.toFixed(3);
+}
+// 差分バッジ HTML (Δ = cur − base). threshold 以下は灰色「±0」表記
+function deltaBadge(key, cur, base, thr) {
+  if (cur == null || base == null) return "";
+  const d = cur - base;
+  const t = thr ?? 0.001;
+  const f = key === "aspect_max" ? d.toFixed(2) : d.toFixed(3);
+  if (d > t)  return `<span class="delta delta-up">Δ+${f}</span>`;
+  if (d < -t) return `<span class="delta delta-dn">Δ${f}</span>`;
+  return `<span class="delta delta-zero">±0</span>`;
+}
+
+// ── scorePanel(scores, opts) ───────────────────────────────
+// scores: Phase 7 形式の 11 指標 dict (total 含む)
+// opts:
+//   title       (string)     — 先頭見出し (省略可、デフォルト "評価スコア (11 指標)")
+//   compare     (ScoreSet)   — 前値を併記 (Phase 9 before→after 用)。before→afterの「after」= scores
+//   baseline    (ScoreSet)   — Phase 7 基準値。各行に Δ バッジを表示 (Phase 8/10 用)
+//   compareLabel(string)     — compare ラベル (デフォ "修復前")
+//   currentLabel(string)     — 現値ラベル (デフォ "修復後")
+function scorePanel(scores, opts={}) {
+  const sc = scores || {};
+  const cmp = opts.compare || null;
+  const base = opts.baseline || null;
+  const cmpL = opts.compareLabel || "修復前";
+  const curL = opts.currentLabel || "修復後";
+
+  let html = `<div class="panel-h">${opts.title || "評価スコア (全 11 指標)"}`;
+  if (cmp) html += `<span class="panel-h-sub">${cmpL} → ${curL}</span>`;
+  else if (base) html += `<span class="panel-h-sub">Phase 7 基準からの差分</span>`;
+  html += `</div>`;
+
+  SCORE_GROUPS.forEach(grp => {
+    const rows = SCORE_SPEC.filter(s => s.grp === grp.id);
+    html += `<div class="score-group">
+      <div class="score-group-title">${grp.title}
+        <span class="sg-tag">${grp.tag}</span></div>`;
+    rows.forEach(s => {
+      const raw = sc[s.k];
+      if (raw === null || raw === undefined) {
+        html += `<div class="score-row"><span class="sl">${s.lbl}</span>
+          <span class="sv" style="color:${T.tx2}">—</span>
+          <span class="st"></span><span class="sd">${s.dsc}</span></div>`;
+        return;
+      }
+      const disp = scoreNorm(s.k, raw);
+      const col = scoreColor(disp);
+      const shown = scoreFmt(s.k, raw);
+      // compare モード: ラベル行 / 値 / バー は after、Δ or 「before→after」表示
+      if (cmp) {
+        const bRaw = cmp[s.k];
+        const bShown = scoreFmt(s.k, bRaw);
+        html += `<div class="score-row"><span class="sl">${s.lbl}</span>
+          <span class="sv" style="color:${T.tx2};font-size:10px">${bShown}→</span>
+          <div class="st"><div class="sf" style="width:${(disp*100).toFixed(1)}%;background:${col}"></div></div>
+          <span class="sv" style="color:${col}">${shown}${deltaBadge(s.k, raw, bRaw)}</span>
+        </div>
+        <div class="score-row" style="margin-top:-3px;margin-bottom:6px">
+          <span></span><span></span><span class="sd">${s.dsc}</span><span></span></div>`;
+      } else if (base) {
+        const bRaw = base[s.k];
+        html += `<div class="score-row"><span class="sl">${s.lbl}</span>
+          <span class="sv" style="color:${col}">${shown}</span>
+          <div class="st"><div class="sf" style="width:${(disp*100).toFixed(1)}%;background:${col}"></div></div>
+          <span>${deltaBadge(s.k, raw, bRaw)}</span>
+        </div>
+        <div class="score-row" style="margin-top:-3px;margin-bottom:6px">
+          <span></span><span></span><span class="sd">${s.dsc}</span><span></span></div>`;
+      } else {
+        html += `<div class="score-row"><span class="sl">${s.lbl}</span>
+          <span class="sv" style="color:${col}">${shown}</span>
+          <div class="st"><div class="sf" style="width:${(disp*100).toFixed(1)}%;background:${col}"></div></div>
+          <span class="sd">${s.dsc}</span>
+        </div>`;
+      }
+    });
+    html += `</div>`;
+  });
+
+  // 総合 — 実装どおりの式 (9 主指標 + 2·mask) / 11
+  const total = sc.total;
+  const baseTotal = base ? base.total : null;
+  const cmpTotal  = cmp  ? cmp.total  : null;
+  html += `<div class="score-total">
+    <div>
+      <div class="sl">総合スコア</div>
+      <div style="font-size:9px;color:var(--tx2);margin-top:2px;font-family:var(--font-mono)">
+        (南+窓+動線+空間+min+max+AR+方位+矩形 + 2·mask) / 11
+      </div>
+    </div>
+    <div style="text-align:right">
+      ${cmpTotal != null ? `<div style="font-size:10px;color:var(--tx2)">${cmpL}: ${(cmpTotal||0).toFixed(3)}</div>` : ""}
+      <span class="sv">${total != null ? total.toFixed(3) : "—"}</span>
+      ${cmp  ? deltaBadge("total", total, cmpTotal)  : ""}
+      ${base && !cmp ? deltaBadge("total", total, baseTotal) : ""}
+    </div>
+  </div>`;
+  return html;
+}
+
+// ── 評価ステージ バナー ───────────────────────────────────
+// Phase 7→10 が同一 ScoreSet を共有していることを明示。
+// current: "p7"/"p8"/"p9"/"p10"/"p11"
+function evalStageBanner(current) {
+  const steps = [
+    {id:"p7",  ph:"Phase 7",  lbl:"評価"},
+    {id:"p8",  ph:"Phase 8",  lbl:"GA 最適化"},
+    {id:"p9",  ph:"Phase 9",  lbl:"局所修復"},
+    {id:"p10", ph:"Phase 10", lbl:"最終確定"},
+  ];
+  const curIdx = steps.findIndex(s => s.id === current);
+  const isP11 = current === "p11";
+  const stepsHtml = steps.map((s,i) => {
+    const cls = i === curIdx ? "active" : (i < curIdx ? "done" : "");
+    return `<div class="eb-step ${cls}"><div style="font-size:9px;color:var(--tx2)">${s.ph}</div>${s.lbl}</div>`;
+  }).join("");
+  const note = isP11
+    ? `<div class="eb-note" style="color:var(--amber)">Phase 11 は経路探索 (スコア評価対象外)</div>`
+    : `<div class="eb-note">11 指標 ScoreSet 共有</div>`;
+  return `<div class="eval-banner">
+    <div class="eb-label">評価ステージ</div>
+    <div class="eb-steps">${stepsHtml}</div>
+    ${note}
+  </div>`;
+}
+
+// (legacy) 旧 SCORE_DSC を参照する古いコードとの互換: 未使用になる予定
+const SCORE_DSC = SCORE_SPEC.map(s => s.dsc);
 
 // ── State ──────────────────────────────────────────────────
 let DATA = {};      // { shape: [{phase,output},...] }
 let curShape = "rectangle";
 let curPhase = 0;   // index into phases array
+let curEntranceSide = "south";   // 玄関方位
 
 // ── Boot ───────────────────────────────────────────────────
 (async () => {
@@ -219,6 +515,7 @@ let curPhase = 0;   // index into phases array
     const j = await r.json();
     DATA = j.shapes || {};
     buildShapeBtns();
+    buildEntranceBtns();
     setShape(Object.keys(DATA)[0] || "rectangle");
   } catch(e) {
     document.getElementById("phase-card").innerHTML =
@@ -236,7 +533,23 @@ function buildShapeBtns() {
   ).join("");
 }
 
-function setShape(sh) {
+// ── Entrance side buttons ──────────────────────────────────
+function buildEntranceBtns() {
+  const wrap = document.getElementById("entrance-side-btns");
+  if (!wrap) return;
+  const sides = [["north","北"],["south","南"],["east","東"],["west","西"]];
+  wrap.innerHTML = sides.map(([v,l]) =>
+    `<button class="shape-btn${v===curEntranceSide?' active':''}" onclick="setEntranceSide('${v}')">${l}</button>`
+  ).join("");
+}
+
+async function setEntranceSide(side) {
+  curEntranceSide = side;
+  buildEntranceBtns();
+  await rerun();   // 玄関位置が変わるのでパイプライン再実行
+}
+
+async function setShape(sh) {
   curShape = sh;
   curPhase = 0;
   document.querySelectorAll(".shape-btn").forEach(b =>
@@ -245,6 +558,9 @@ function setShape(sh) {
   buildShapeBtns(); // rebuild to correctly mark active
   buildSidebar();
   renderPhase(0);
+  // コード変更を即反映するため形状切替で常に再実行する。
+  // (setEntranceSide と同じ方針)
+  await rerun();
 }
 
 // ── Sidebar ────────────────────────────────────────────────
@@ -268,11 +584,16 @@ function buildSidebar() {
 }
 
 function phaseShortName(o) {
+  // output.display_name が明示指定されていればそれを使う (Phase 3/4 の
+  // 重複解消など)。無ければ grid_type からマップ検索。
+  if (o && o.display_name) return o.display_name;
   const map = {
     site_mask:"敷地→グリッド変換", multi_heatmap:"事前計算マップ",
-    zone_grid:"ゾーニング/アップスケール", room_placement_steps:"部屋配置",
-    room_grid:"廊下自動生成", constraint_eval:"制約評価",
+    zone_grid:"ゾーニング", zone_grid_fine:"アップスケール",
+    room_placement_steps:"部屋配置",
+    constraint_eval:"制約評価",
     ga_chart:"GA最適化", repair:"局所修復", final_plan:"最終フロアプラン",
+    corridor_route:"廊下動線",
   };
   return map[o.grid_type] || o.grid_type || "";
 }
@@ -350,23 +671,26 @@ function renderPhaseContent(card, o, allPhases) {
   switch(o.grid_type) {
     case "site_mask":            return renderP1(card, o, allPhases);
     case "multi_heatmap":        return renderP2(card, o);
-    case "zone_grid":
-      if ((o.coarse_h||6) <= 8) return renderP3(card, o);
-      else                       return renderP4(card, o, allPhases);
+    case "zone_grid":            return renderP3(card, o);
+    case "zone_grid_fine":       return renderP4(card, o, allPhases);
     case "room_placement_steps": return renderP5(card, o);
-    case "room_grid":            return renderP6(card, o);
     case "constraint_eval":      return renderP7(card, o);
     case "ga_chart":             return renderP8(card, o);
     case "repair":               return renderP9(card, o);
     case "final_plan":           return renderP10(card, o);
+    case "corridor_route":       return renderP11(card, o);
     default: card.innerHTML = `<div style="color:var(--tx2)">未対応: ${o.grid_type}</div>`;
   }
 }
 
 // ── Grid canvas helper ──────────────────────────────────────
-function makeGrid(grid, colorFn, H, W, entrance, highlights=[]) {
+// id_grid: 同タイプ色の部屋を区別するため、隣接セルの id が異なる境界に
+//          太枠を描画する (省略時は従来通りセル細枠のみ)
+function makeGrid(grid, colorFn, H, W, entrance, highlights=[], id_grid=null) {
   if (!grid || !H || !W) return document.createElement("div");
-  const SZ = Math.min(Math.floor(300/Math.max(H,W,1)), H>10 ? 11 : 38);
+  // 敷地サイズに依らず概ね同じ全体サイズ (長辺 ~480px) で描画する。
+  // セル/px は 8-80 の範囲でクランプ。
+  const SZ = Math.max(8, Math.min(80, Math.floor(480/Math.max(H,W,1))));
   const cv = document.createElement("canvas");
   cv.width = W*SZ; cv.height = H*SZ;
   const ctx = cv.getContext("2d");
@@ -377,6 +701,24 @@ function makeGrid(grid, colorFn, H, W, entrance, highlights=[]) {
     if (SZ>=7) { ctx.strokeStyle="rgba(255,255,255,0.04)"; ctx.lineWidth=0.4;
                  ctx.strokeRect(c*SZ+.2,r*SZ+.2,SZ-.4,SZ-.4); }
     if (hset.has(`${r},${c}`)) { ctx.fillStyle="rgba(255,230,0,0.55)"; ctx.fillRect(c*SZ,r*SZ,SZ,SZ); }
+  }
+  // 部屋 ID 境界の太枠描画 (id_grid 指定時のみ)
+  if (id_grid) {
+    ctx.strokeStyle = "rgba(255,255,255,0.65)";
+    ctx.lineWidth = Math.max(1.5, SZ*0.08);
+    const idAt = (r, c) => (r>=0 && r<H && c>=0 && c<W) ? (id_grid[r]?.[c] ?? 0) : -1;
+    for (let r=0;r<H;r++) for (let c=0;c<W;c++) {
+      const self = idAt(r, c);
+      if (self <= 0) continue;
+      // 上辺: 上セルが違う id なら線
+      if (idAt(r-1, c) !== self) {
+        ctx.beginPath(); ctx.moveTo(c*SZ, r*SZ); ctx.lineTo((c+1)*SZ, r*SZ); ctx.stroke();
+      }
+      // 左辺
+      if (idAt(r, c-1) !== self) {
+        ctx.beginPath(); ctx.moveTo(c*SZ, r*SZ); ctx.lineTo(c*SZ, (r+1)*SZ); ctx.stroke();
+      }
+    }
   }
   if (entrance) {
     const [er,ec] = entrance;
@@ -427,15 +769,20 @@ function renderP1(card, o, allPhases) {
     const wrap = document.createElement("div");
     wrap.style.textAlign = "center";
     wrap.appendChild(miniCv);
-    wrap.innerHTML += `<div style="font-size:10px;color:var(--tx0);margin-top:3px">${sh}</div>
+    const shLbl = document.createElement("div");
+    shLbl.innerHTML = `<div style="font-size:10px;color:var(--tx0);margin-top:3px">${sh}</div>
                        <div style="font-size:9px;color:var(--tx2)">${valid}セル</div>`;
+    wrap.appendChild(shLbl);
     thumbRow.appendChild(wrap);
   });
   thumbWrap.appendChild(thumbRow);
 
   const cvWrap = document.createElement("div");
   cvWrap.appendChild(cv);
-  cvWrap.innerHTML += `<div style="font-size:10px;color:var(--tx2);margin-top:4px">▼ = 玄関</div>`;
+  const cvLbl1 = document.createElement("div");
+  cvLbl1.style.cssText = "font-size:10px;color:var(--tx2);margin-top:4px";
+  cvLbl1.textContent = "▼ = 玄関";
+  cvWrap.appendChild(cvLbl1);
 
   row.appendChild(cvWrap); row.appendChild(legend); row.appendChild(thumbWrap);
   card.appendChild(row);
@@ -463,7 +810,23 @@ function renderP2(card, o) {
       return isBin ? (v ? "#388bfd":"#21262d") : heat(v||0);
     }, o.coarse_h, o.coarse_w, o.entrance);
     cvWrap.appendChild(cv);
-    desc.textContent = hm.desc;
+    // ミニ統計 (site_mask 内セルのみ対象)
+    let mn = Infinity, mx = -Infinity, sum = 0, n = 0;
+    for (let r=0;r<o.coarse_h;r++) for (let c=0;c<o.coarse_w;c++) {
+      if (o.site_mask && !o.site_mask[r]?.[c]) continue;
+      const v = hm.data[r]?.[c];
+      if (v === undefined || v === null) continue;
+      if (v < mn) mn = v; if (v > mx) mx = v; sum += v; n++;
+    }
+    const mean = n > 0 ? sum / n : 0;
+    const fm = v => (Math.abs(v) >= 10 || v === Math.floor(v)) ? v.toFixed(0) : v.toFixed(2);
+    desc.innerHTML = `<div>${hm.desc}</div>
+      <div style="margin-top:4px;display:flex;gap:10px;font-family:var(--font-mono);color:var(--tx1)">
+        <span>min: ${isFinite(mn)?fm(mn):"—"}</span>
+        <span>max: ${isFinite(mx)?fm(mx):"—"}</span>
+        <span>mean: ${fm(mean)}</span>
+        <span style="color:var(--tx2)">(n=${n})</span>
+      </div>`;
   }
 
   hms.forEach((hm,i) => {
@@ -495,18 +858,28 @@ function renderP2(card, o) {
 // ── P3: Zoning ─────────────────────────────────────────────
 function renderP3(card, o) {
   let showWin = false;
-  const sm = o.site_mask, wm = o.window_mask, zg = o.zone_grid;
+  let showWet = true;
+  const sm = o.site_mask, wm = o.window_mask, zg = o.zone_grid, wet = o.wet_mask;
 
   const row = document.createElement("div");
   row.className = "flex-row";
   const left = document.createElement("div");
 
+  const controls = document.createElement("div");
+  controls.style.cssText = "display:flex;flex-direction:column;gap:4px;margin-bottom:6px";
+
+  const ovWet = document.createElement("label");
+  ovWet.className = "ov-label";
+  ovWet.innerHTML = `<input type="checkbox" ${showWet?"checked":""}> 水回りオーバーレイ`;
+  ovWet.querySelector("input").onchange = e => { showWet = e.target.checked; redraw(); };
+
   const ov = document.createElement("label");
   ov.className = "ov-label";
-  ov.innerHTML = `<input type="checkbox"> 窓なしセル（割当禁止）をオーバーレイ`;
-  ov.querySelector("input").onchange = e => {
-    showWin = e.target.checked; redraw();
-  };
+  ov.innerHTML = `<input type="checkbox"> 窓なしセル（採光弱）をオーバーレイ`;
+  ov.querySelector("input").onchange = e => { showWin = e.target.checked; redraw(); };
+
+  controls.appendChild(ovWet);
+  controls.appendChild(ov);
 
   const cvWrap = document.createElement("div");
   function redraw() {
@@ -516,27 +889,62 @@ function renderP3(card, o) {
       let col = (ZONE_COLOR[String(v)]||T.bg3)+"aa";
       return col;
     }, o.coarse_h, o.coarse_w, o.entrance);
-    // overlay
+    const ctx = cv.getContext("2d");
+    const SZ = Math.max(8, Math.min(80, Math.floor(480/Math.max(o.coarse_h,o.coarse_w,1))));
+    // 水回りオーバーレイ（半透明オレンジ＋斜線）
+    if (showWet && wet) {
+      ctx.fillStyle = WET_COLOR + "88";
+      for (let r=0;r<o.coarse_h;r++) for(let c=0;c<o.coarse_w;c++) {
+        if (sm?.[r]?.[c] && wet[r]?.[c]) {
+          ctx.fillRect(c*SZ, r*SZ, SZ, SZ);
+        }
+      }
+    }
     if (showWin && wm) {
-      const ctx = cv.getContext("2d");
-      const SZ = Math.min(Math.floor(300/Math.max(o.coarse_h,o.coarse_w,1)), 38);
+      ctx.fillStyle = "rgba(248,81,73,0.4)";
       for (let r=0;r<o.coarse_h;r++) for(let c=0;c<o.coarse_w;c++) {
         if (sm?.[r]?.[c] && !wm[r]?.[c]) {
-          ctx.fillStyle = "rgba(248,81,73,0.4)";
           ctx.fillRect(c*SZ, r*SZ, SZ, SZ);
         }
       }
     }
     cvWrap.appendChild(cv);
-    cvWrap.innerHTML += `<div style="font-size:10px;color:var(--tx2);margin-top:4px">▼ = 玄関</div>`;
+    const cvLbl3 = document.createElement("div");
+    cvLbl3.style.cssText = "font-size:10px;color:var(--tx2);margin-top:4px";
+    cvLbl3.textContent = "▼ = 玄関";
+    cvWrap.appendChild(cvLbl3);
   }
   redraw();
-  left.appendChild(ov); left.appendChild(cvWrap);
+  left.appendChild(controls); left.appendChild(cvWrap);
 
   const right = document.createElement("div");
   right.className = "flex1";
-  right.innerHTML = `<div class="info-box info-amber" style="margin-bottom:8px;font-weight:500">
-    SERVICE ゾーン廃止 — 水回りをPUBLIC(80%) / PRIVATE(20%) に統合</div>`;
+  right.innerHTML = zoneLegend(["1","2","9"], true);
+
+  // ゾーン比率 (site_mask 内のみ)
+  let nPub=0, nPri=0, nUn=0, nWet=0, nSite=0;
+  for (let r=0;r<o.coarse_h;r++) for (let c=0;c<o.coarse_w;c++) {
+    if (!sm?.[r]?.[c]) continue;
+    nSite++;
+    const z = zg?.[r]?.[c];
+    if (z === 1) nPub++;
+    else if (z === 2) nPri++;
+    else nUn++;
+    if (wet?.[r]?.[c]) nWet++;
+  }
+  const pct = n => nSite > 0 ? (n/nSite*100) : 0;
+  right.innerHTML += `<div class="panel-h">ゾーン比率 (敷地内 ${nSite} セル)</div>
+    <div class="ratio-bar">
+      <div class="seg" style="width:${pct(nPub).toFixed(1)}%;background:${ZONE_COLOR['1']}">${pct(nPub)>=8?`PUB ${pct(nPub).toFixed(0)}%`:""}</div>
+      <div class="seg" style="width:${pct(nPri).toFixed(1)}%;background:${ZONE_COLOR['2']}">${pct(nPri)>=8?`PRI ${pct(nPri).toFixed(0)}%`:""}</div>
+      <div class="seg" style="width:${pct(nUn).toFixed(1)}%;background:${T.bg3};color:${T.tx1}">${pct(nUn)>=8?`未 ${pct(nUn).toFixed(0)}%`:""}</div>
+    </div>
+    <div style="font-size:10px;color:var(--tx2);margin-bottom:10px">
+      水回りオーバーレイ: ${nWet} セル (敷地の ${pct(nWet).toFixed(1)}%)
+    </div>`;
+  right.innerHTML += `<div class="info-box info-amber" style="margin-bottom:8px;font-weight:500">
+    動線ゾーン廃止 — 廊下は Phase 11 で部屋輪郭から生成。<br>
+    水回り（KITCHEN/BATH/TOILET）は PUBLIC 70% / PRIVATE 30% にオーバーレイ配置。</div>`;
   right.innerHTML += stats(o.stats);
 
   row.appendChild(left); row.appendChild(right);
@@ -545,23 +953,68 @@ function renderP3(card, o) {
 
 // ── P4: Upscale ────────────────────────────────────────────
 function renderP4(card, o, allPhases) {
-  const sm = o.site_mask, zg = o.zone_grid;
-  const cv = makeGrid(zg, (v,r,c)=>{
-    if (sm && !sm[r]?.[c]) return T.bg3;
-    return (ZONE_COLOR[String(v)]||T.bg3)+"77";
-  }, o.fine_h||o.coarse_h, o.fine_w||o.coarse_w, o.entrance);
+  const sm = o.site_mask, zg = o.zone_grid, wet = o.wet_mask;
+  const H = o.fine_h || o.coarse_h, W = o.fine_w || o.coarse_w;
+  let showWet = true;
+
+  const left = document.createElement("div");
+
+  const ovWet = document.createElement("label");
+  ovWet.className = "ov-label";
+  ovWet.innerHTML = `<input type="checkbox" ${showWet?"checked":""}> 水回りオーバーレイ`;
+  ovWet.querySelector("input").onchange = e => { showWet = e.target.checked; redraw(); };
+  left.appendChild(ovWet);
+
+  const cvWrap = document.createElement("div");
+  function redraw() {
+    cvWrap.innerHTML = "";
+    const cv = makeGrid(zg, (v,r,c)=>{
+      if (sm && !sm[r]?.[c]) return T.bg3;
+      return (ZONE_COLOR[String(v)]||T.bg3)+"77";
+    }, H, W, o.entrance);
+    if (showWet && wet) {
+      const ctx = cv.getContext("2d");
+      const SZ = Math.max(8, Math.min(80, Math.floor(480/Math.max(H,W,1))));
+      ctx.fillStyle = WET_COLOR + "88";
+      for (let r=0;r<H;r++) for(let c=0;c<W;c++) {
+        if (sm?.[r]?.[c] && wet[r]?.[c]) {
+          ctx.fillRect(c*SZ, r*SZ, SZ, SZ);
+        }
+      }
+    }
+    cvWrap.appendChild(cv);
+    const cvLbl4 = document.createElement("div");
+    cvLbl4.style.cssText = "font-size:10px;color:var(--tx2);margin-top:4px";
+    cvLbl4.textContent = "▼ = 玄関（外壁面に補正済み）";
+    cvWrap.appendChild(cvLbl4);
+  }
+  redraw();
+  left.appendChild(cvWrap);
+
+  const right = document.createElement("div");
+  right.className = "flex1";
+  right.innerHTML = zoneLegend(["1","2","9"], true);
+
+  // 粗 → 細 グリッド比較
+  const p3 = (DATA[curShape] || []).find(p => p.output?.grid_type === "zone_grid");
+  const cH = p3?.output?.coarse_h, cW = p3?.output?.coarse_w;
+  right.innerHTML += `<div class="panel-h">グリッド解像度</div>
+    <div class="kv-row"><span class="k">粗 (Phase 3)</span>
+      <span class="v">${cH ?? "?"} × ${cW ?? "?"} = ${(cH&&cW)?cH*cW:"?"} セル</span></div>
+    <div class="kv-row"><span class="k">細 (Phase 4)</span>
+      <span class="v">${H} × ${W} = ${H*W} セル</span></div>
+    <div class="kv-row"><span class="k">スケール</span>
+      <span class="v">×${o.scale || 4}</span>
+      <span class="k" style="min-width:60px">1 セル</span>
+      <span class="v">${o.cell_size_m ? o.cell_size_m.toFixed(2)+" m" : "0.91 m"}</span></div>`;
+  right.innerHTML += `<div class="info-box info-blue" style="margin-top:8px">
+    <div style="font-weight:500;margin-bottom:6px">玄関位置の補正 (×${o.scale||4} アップスケール)</div>
+    粗グリッドの玄関ブロック最南端の外壁セルに補正します。<br>
+    ゾーンと水回りマスクも同倍率でアップスケールされます。
+  </div>` + stats(o.stats);
 
   const row = document.createElement("div");
   row.className = "flex-row";
-  const left = document.createElement("div");
-  left.appendChild(cv);
-  left.innerHTML += `<div style="font-size:10px;color:var(--tx2);margin-top:4px">▼ = 玄関（外壁面に補正済み）</div>`;
-  const right = document.createElement("div");
-  right.className = "flex1";
-  right.innerHTML = `<div class="info-box info-blue">
-    <div style="font-weight:500;margin-bottom:6px">玄関位置の補正 (×${o.scale||4} アップスケール)</div>
-    粗グリッドの玄関ブロック最南端の外壁セルに補正します。
-  </div>` + stats(o.stats);
   row.appendChild(left); row.appendChild(right);
   card.appendChild(row);
 }
@@ -608,14 +1061,19 @@ function renderP5(card, o) {
   function redraw() {
     cvWrap.innerHTML = "";
     const placed = {};
-    steps.slice(0,curStep).forEach(s=>s.cells.forEach(([r,c])=>placed[`${r},${c}`]=s.room_color));
+    // id_grid: 各部屋を step 番号で識別 (同タイプ間の境界描画用)
+    const idGrid = Array.from({length:H},()=>Array(W).fill(0));
+    steps.slice(0,curStep).forEach((s, idx)=>s.cells.forEach(([r,c])=>{
+      placed[`${r},${c}`] = s.room_color;
+      if (r>=0 && r<H && c>=0 && c<W) idGrid[r][c] = idx+1;
+    }));
     const curSeed = (curStep>0&&curStep<=steps.length) ? [steps[curStep-1].seed] : [];
     const cv = makeGrid(zg, (v,r,c)=>{
       if (sm&&!sm[r]?.[c]) return T.bg3;
       if (placed[`${r},${c}`]) return placed[`${r},${c}`];
       if (showZone) return (ZONE_COLOR[String(v)]||T.bg3)+"33";
       return T.bg1;
-    }, H, W, o.entrance, curSeed);
+    }, H, W, o.entrance, curSeed, idGrid);
     cvWrap.appendChild(cv);
 
     // current room info
@@ -628,73 +1086,70 @@ function renderP5(card, o) {
           <span>${cur.room_name}</span>
         </div>
         <div style="font-size:11px;color:var(--tx1)">ゾーン: ${cur.zone_name}</div>
-        <div style="font-size:11px;color:var(--tx1)">面積: ${cur.area_m2}㎡ ／ シード: (${cur.seed.join(",")})</div>
+        <div style="font-size:11px;color:var(--tx1)">面積: ${cur.area_m2}㎡${cur.area_tatami?` (${cur.area_tatami}畳)`:""} ／ シード: (${cur.seed.join(",")})</div>
       </div>`;
     }
     // room program list
-    infoWrap.innerHTML += `<div style="font-size:11px;font-weight:500;color:var(--tx1);margin-bottom:6px">部屋プログラム</div>`;
-    (o.room_program||[]).forEach((r,i)=>{
-      const c = Object.values(ROOM_CLR)[i+1]||"#999";
+    // placed フラグが false の項目は opacity を下げ、未配置と明示する。
+    // 配置済みの項目はステップ進行順にハイライト。
+    infoWrap.innerHTML += `<div class="panel-h">部屋プログラム
+      <span class="panel-h-sub">目標セル / 実配置</span></div>`;
+    // display_program の順に steps と対応 (placed=true のものだけ step が進む)
+    let stepIdx = 0;
+    (o.display_program||[]).forEach((r,i)=>{
+      const c = r.room_color || "#999";
+      const placed = r.placed !== false;
+      const isHighlight = placed && stepIdx === curStep - 1;
+      const isVisible = !placed || stepIdx < curStep;
+      const opacity = !placed ? 0.3 : (isVisible ? 1.0 : 0.45);
+      const suffix = placed ? "" : " <span style='color:var(--red);font-size:10px'>(未配置)</span>";
+      const s = placed && stepIdx < steps.length ? steps[stepIdx] : null;
+      const achieved = s ? s.cells.length : null;
+      const targetMin = r.min_cells ?? null, targetMax = r.max_cells ?? null;
+      let cellInfo = "";
+      if (targetMin != null || targetMax != null) {
+        const tgt = `${targetMin ?? "?"}–${targetMax ?? "?"}`;
+        const acOk = (achieved != null && targetMin != null && achieved >= targetMin)
+                   && (targetMax == null || achieved <= targetMax);
+        const acCol = achieved == null ? T.tx2 : (acOk ? T.green : T.amber);
+        cellInfo = `<span style="font-size:9px;color:var(--tx2);font-family:var(--font-mono)">${tgt}</span>
+          <span style="font-size:10px;font-family:var(--font-mono);color:${acCol};min-width:22px;text-align:right">${achieved ?? "—"}</span>`;
+      }
       infoWrap.innerHTML += `<div style="display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:4px;
-        opacity:${curStep>i?1:.3};background:${curStep===i+1?"var(--bg3)":"transparent"}">
+        opacity:${opacity};background:${isHighlight?"var(--bg3)":"transparent"}">
         <div style="width:8px;height:8px;border-radius:1px;background:${c};flex-shrink:0"></div>
-        <span style="font-size:11px;color:var(--tx1);flex:1">${r.type}</span>
+        <span style="font-size:11px;color:var(--tx1);flex:1">${r.type}${suffix}</span>
         <span style="font-size:10px;color:var(--tx2)">${r.area_range}</span>
+        ${cellInfo}
       </div>`;
+      if (placed) stepIdx++;
     });
   }
   redraw();
   row.appendChild(cvWrap); row.appendChild(infoWrap);
   card.appendChild(sliderRow); card.appendChild(row);
-}
-
-// ── P6: Corridors ──────────────────────────────────────────
-function renderP6(card, o) {
-  const corSet = new Set((o.corridor_cells||[]).map(([r,c])=>`${r},${c}`));
-  const sm = o.site_mask;
-  const cv = makeGrid(o.room_grid, (v,r,c)=>{
-    if (sm&&!sm[r]?.[c]) return T.bg3;
-    if (corSet.has(`${r},${c}`)) return "#e3b341";
-    return ROOM_CLR[v]||T.bg1;
-  }, o.coarse_h||o.fine_h, o.coarse_w||o.fine_w, o.entrance);
-
-  const row = document.createElement("div");
-  row.className = "flex-row";
-  const right = document.createElement("div");
-  right.className = "flex1";
-  right.innerHTML = dot("#e3b341","新規廊下セル（BFS経路）") +
-    Object.entries(ROOM_CLR).filter(([k])=>k!=="0").map(([k,c])=>dot(c,ROOM_NM[k]||k)).join("") +
-    stats(o.stats);
-  row.appendChild(cv); row.appendChild(right);
-  card.appendChild(row);
+  // ── 統計カード (配置部屋数/充填率/方位適合度/薄肉部屋 等) ──
+  const statsWrap = document.createElement("div");
+  statsWrap.style.cssText = "margin-top:12px";
+  statsWrap.innerHTML = stats(o.stats);
+  card.appendChild(statsWrap);
 }
 
 // ── P7: Evaluate ───────────────────────────────────────────
 function renderP7(card, o) {
+  card.insertAdjacentHTML("beforeend", evalStageBanner("p7"));
+
   const sm = o.site_mask;
   const cv = makeGrid(o.room_grid, (v,r,c)=>{
     if(sm&&!sm[r]?.[c]) return T.bg3; return ROOM_CLR[v]||T.bg1;
-  }, o.coarse_h||o.fine_h, o.coarse_w||o.fine_w);
+  }, o.coarse_h||o.fine_h, o.coarse_w||o.fine_w, o.entrance, [], o.room_id_grid);
 
   const right = document.createElement("div");
   right.className = "flex1";
-  const sc = o.scores || {};
-  const labels = ["採光スコア","窓カバレッジ","動線効率","法規適合","空間効率"];
-  const keys   = ["south_score","window_coverage","circulation_eff","regulation","space_eff"];
-  keys.forEach((k,i) => {
-    const v = sc[k]||0;
-    const col = v>=.8?T.green : v>=.4?T.amber : T.red;
-    right.innerHTML += `<div class="score-bar">
-      <div class="score-bar-row"><span class="sl">${labels[i]}</span>
-        <span class="sv" style="color:${col}">${v.toFixed(3)}</span></div>
-      <div class="score-track"><div class="score-fill" style="width:${Math.min(100,v*100)}%;background:${col}"></div></div>
-      <div class="score-desc">${SCORE_DSC[i]||""}</div>
-    </div>`;
+  right.innerHTML = roomLegend();
+  right.innerHTML += scorePanel(o.scores, {
+    title: "評価スコア (Phase 7 が算出 / 以降共有)",
   });
-  right.innerHTML += `<div class="score-total">
-    <span class="sl">総合</span>
-    <span class="sv">${(sc.total||0).toFixed(3)}</span>
-  </div>`;
 
   const row = document.createElement("div");
   row.className = "flex-row";
@@ -703,9 +1158,18 @@ function renderP7(card, o) {
 }
 
 // ── P8: GA ─────────────────────────────────────────────────
+// Phase 7 の scores を baseline として取り出す
+function _findPhaseScores(gridType) {
+  const arr = DATA[curShape] || [];
+  for (const p of arr) {
+    if (p.output?.grid_type === gridType) return p.output.scores || null;
+  }
+  return null;
+}
 function renderP8(card, o) {
+  card.insertAdjacentHTML("beforeend", evalStageBanner("p8"));
   const hist = o.ga_history || [];
-  const CW=320, CH=130;
+  const CW=520, CH=220;
   const cv = document.createElement("canvas");
   cv.width=CW; cv.height=CH;
   cv.style.cssText="background:var(--bg0);border-radius:6px;border:1px solid var(--tx2);display:block;margin-bottom:8px";
@@ -736,21 +1200,59 @@ function renderP8(card, o) {
   const sm = o.site_mask;
   const cv2 = makeGrid(o.room_grid||o.best_room_grid, (v,r,c)=>{
     if(sm&&!sm[r]?.[c]) return T.bg3; return ROOM_CLR[v]||T.bg1;
-  }, o.coarse_h||o.fine_h, o.coarse_w||o.fine_w, o.entrance);
+  }, o.coarse_h||o.fine_h, o.coarse_w||o.fine_w, o.entrance, [],
+     o.room_id_grid || o.best_room_id_grid);
 
   const chartWrap = document.createElement("div");
   chartWrap.appendChild(cv);
-  chartWrap.innerHTML += `<div style="display:flex;gap:14px;font-size:11px;color:var(--tx2)">
+  const gaLegend = document.createElement("div");
+  gaLegend.innerHTML = `<div style="display:flex;gap:14px;font-size:11px;color:var(--tx2)">
     <span><span style="color:var(--blue);font-weight:500">—</span> 最良</span>
     <span><span style="color:var(--bg3);font-weight:500">—</span> 平均</span>
     <span><span style="color:var(--yellow)">●</span> 改善点</span>
   </div>`;
+  chartWrap.appendChild(gaLegend);
 
   const right = document.createElement("div");
   right.className = "flex1";
-  right.innerHTML = `<div style="font-size:11px;color:var(--tx2);margin-bottom:6px">最良個体のフロアプラン</div>`;
+  right.innerHTML = `<div class="panel-h">最良個体のフロアプラン</div>`;
   right.appendChild(cv2);
-  right.innerHTML += stats(o.stats);
+
+  // GA 固有指標 (Phase 7 スコアとは別枠) ──
+  const stS = o.stats || {};
+  const improvedGens = (hist.length >= 2) ? (() => {
+    let prev = -Infinity, cnt = 0, stallMax = 0, stallCur = 0;
+    hist.forEach(d => {
+      if (d.best > prev + 1e-6) { prev = d.best; cnt++; stallCur = 0; }
+      else { stallCur++; if (stallCur > stallMax) stallMax = stallCur; }
+    });
+    return {cnt, stallMax};
+  })() : {cnt: 0, stallMax: 0};
+
+  const gaBox = document.createElement("div");
+  gaBox.style.cssText = "margin-top:10px;padding:8px 10px;background:var(--bg2);border:1px solid var(--bg3);border-radius:6px;font-size:11px";
+  gaBox.innerHTML = `<div class="panel-h" style="margin-top:0">GA 固有指標 (Phase 7 スコアとは別枠)</div>
+    <div class="kv-row"><span class="k">最終 fitness</span><span class="v">${stS["最終適応度"] ?? "—"}</span></div>
+    <div class="kv-row"><span class="k">マスク罰則</span><span class="v">${stS["マスクペナルティ"] ?? "—"}</span>
+      <span class="k" style="min-width:60px">重み</span><span class="v" style="font-size:10px">${stS["マスク重み"] ?? "—"}</span></div>
+    <div class="kv-row"><span class="k">矩形罰則</span><span class="v">${stS["非矩形ペナルティ"] ?? "—"}</span>
+      <span class="k" style="min-width:60px">重み</span><span class="v" style="font-size:10px">${stS["矩形重み"] ?? "—"}</span></div>
+    <div class="kv-row"><span class="k">実現可能性</span><span class="v">${stS["最良実現可能"] ?? "—"}</span></div>
+    <div class="kv-row"><span class="k">改善世代</span><span class="v">${improvedGens.cnt} 回</span>
+      <span class="k" style="min-width:60px">最長停滞</span><span class="v">${improvedGens.stallMax} 世代</span></div>
+    <div class="kv-row"><span class="k">世代数</span><span class="v">${stS["世代数"] ?? "—"}</span>
+      <span class="k" style="min-width:60px">集団</span><span class="v">${stS["集団サイズ"] ?? "—"}</span></div>
+    <div style="font-size:9px;color:var(--tx2);margin-top:4px;line-height:1.5">
+      fitness = Phase 7 total − マスク罰則 − 矩形罰則。total 最大個体を最終採用。</div>`;
+  right.appendChild(gaBox);
+
+  // 最良個体の Phase 7 スコア (Phase 7 基準からの差分)
+  const scoreWrap = document.createElement("div");
+  scoreWrap.innerHTML = scorePanel(o.best_scores, {
+    title: "最良個体スコア (Phase 7 共有 / 全 11 指標)",
+    baseline: _findPhaseScores("constraint_eval"),
+  });
+  right.appendChild(scoreWrap);
 
   const row = document.createElement("div");
   row.className = "flex-row";
@@ -760,31 +1262,66 @@ function renderP8(card, o) {
 
 // ── P9: Repair ─────────────────────────────────────────────
 function renderP9(card, o) {
+  card.insertAdjacentHTML("beforeend", evalStageBanner("p9"));
+
   const sm = o.site_mask;
   const cv = makeGrid(o.room_grid, (v,r,c)=>{
     if(sm&&!sm[r]?.[c]) return T.bg3; return ROOM_CLR[v]||T.bg1;
-  }, o.coarse_h||o.fine_h, o.coarse_w||o.fine_w);
+  }, o.coarse_h||o.fine_h, o.coarse_w||o.fine_w, o.entrance, [], o.room_id_grid);
 
   const right = document.createElement("div");
   right.className = "flex1";
-  const labels = ["採光スコア","窓カバレッジ","動線効率","法規適合","空間効率"];
-  const keys   = ["south_score","window_coverage","circulation_eff","regulation","space_eff"];
+  right.innerHTML = roomLegend();
+
   const b = o.before_scores||{}, a = o.after_scores||{};
-  right.innerHTML = `<div style="font-size:11px;font-weight:500;color:var(--tx1);margin-bottom:8px">修復前 → 修復後</div>`;
-  keys.forEach((k,i)=>{
-    const bv=(b[k]||0), av=(a[k]||0), d=av-bv;
-    right.innerHTML += `<div style="display:flex;gap:8px;align-items:center;margin-bottom:5px">
-      <span style="font-size:11px;color:var(--tx2);width:86px">${labels[i]}</span>
-      <span style="font-family:var(--font-mono);font-size:11px;color:var(--tx1)">${bv.toFixed(3)}</span>
-      <span style="color:var(--tx2)">→</span>
-      <span style="font-family:var(--font-mono);font-size:11px;color:${d>.001?T.green:d<-.001?T.red:T.tx0}">${av.toFixed(3)}</span>
-      ${d>.001?`<span class="badge badge-green" style="font-size:10px">+${d.toFixed(3)}</span>`:""}
-    </div>`;
+  // composite guard 値: total + 0.5·rect − 0.15·max(0, aspect_max-2.0)
+  const composite = (s) => {
+    if (!s) return null;
+    const t = s.total ?? 0, r = s.rect_score ?? 0, am = s.aspect_max ?? 1;
+    return t + 0.5 * r - 0.15 * Math.max(0, am - 2.0);
+  };
+  const cB = composite(b), cA = composite(a);
+
+  right.innerHTML += scorePanel(a, {
+    title: "修復前 → 修復後 (全 11 指標)",
+    compare: b,
+    compareLabel: "修復前",
+    currentLabel: "修復後",
   });
-  const repairCount = (o.stats||{})["修復箇所数"] || 0;
-  right.innerHTML += `<div class="info-box ${repairCount===0?"info-green":"info-amber"}" style="margin-top:10px">
-    ${repairCount===0 ? "✓ 違反なし — 修復不要" : `⚠ ${repairCount}箇所を修復`}
+
+  // composite guard 説明
+  right.innerHTML += `<div class="score-group" style="background:var(--bg1)">
+    <div class="score-group-title">composite guard 値 <span class="sg-tag">revert 判定用</span></div>
+    <div class="kv-row"><span class="k">修復前</span><span class="v">${cB != null ? cB.toFixed(3) : "—"}</span>
+      <span class="k" style="min-width:60px">修復後</span><span class="v">${cA != null ? cA.toFixed(3) : "—"}</span>
+      <span class="k" style="min-width:40px">差分</span>
+      <span class="v">${(cB!=null&&cA!=null) ? deltaBadge("total", cA, cB) : "—"}</span></div>
+    <div style="font-size:9px;color:var(--tx2);margin-top:4px;line-height:1.5;font-family:var(--font-mono)">
+      composite = total + 0.5·rect_score − 0.15·max(0, aspect_max − 2.0)<br>
+      各 pass 後に composite が減少すれば pass を revert。</div>
   </div>`;
+
+  const repairs = o.repairs || [];
+  const repairCount = repairs.length || (o.stats||{})["修復箇所数"] || 0;
+  const reverted = (o.stats||{})["revert 済"];
+  right.innerHTML += `<div class="info-box ${repairCount===0?"info-green":"info-amber"}" style="margin-top:10px">
+    ${repairCount===0 ? "✓ 違反なし — 修復不要" : `⚠ ${repairCount} 箇所を修復`}
+    ${reverted && reverted !== "なし" ? ` ／ revert pass: ${reverted}` : ""}
+  </div>`;
+
+  // reason 別に集計
+  if (repairs.length > 0) {
+    const byReason = {};
+    repairs.forEach(r => {
+      const key = r.reason || "(未分類)";
+      byReason[key] = (byReason[key] || 0) + 1;
+    });
+    right.innerHTML += `<div class="panel-h">修復内訳 (reason 別)</div>`;
+    Object.entries(byReason).sort((x,y)=>y[1]-x[1]).forEach(([k,v]) => {
+      right.innerHTML += `<div class="kv-row"><span class="k" style="min-width:140px">${k}</span>
+        <span class="v">${v} 箇所</span></div>`;
+    });
+  }
 
   const row = document.createElement("div");
   row.className = "flex-row";
@@ -794,6 +1331,7 @@ function renderP9(card, o) {
 
 // ── P10: Final plan ────────────────────────────────────────
 function renderP10(card, o) {
+  card.insertAdjacentHTML("beforeend", evalStageBanner("p10"));
   let ov = "room";
   const sm = o.site_mask, zg = o.zone_grid;
   const H = o.fine_h||o.coarse_h, W = o.fine_w||o.coarse_w;
@@ -813,32 +1351,26 @@ function renderP10(card, o) {
       if(sm&&!sm[r]?.[c]) return T.bg3;
       if(ov==="zone"&&zg) return (ZONE_COLOR[String(zg[r]?.[c])]||T.bg3)+"88";
       return ROOM_CLR[v]||T.bg1;
-    }, H, W, o.entrance);
+    }, H, W, o.entrance, [], o.room_id_grid);
     cvWrap.appendChild(cv);
-    cvWrap.innerHTML+=`<div style="font-size:10px;color:var(--tx2);margin-top:4px">▼ = 玄関 ／ 1セル = 0.91m</div>`;
+    const cvLbl10 = document.createElement("div");
+    cvLbl10.style.cssText = "font-size:10px;color:var(--tx2);margin-top:4px";
+    cvLbl10.textContent = "▼ = 玄関 ／ 1セル = 0.91m";
+    cvWrap.appendChild(cvLbl10);
   }
   redraw();
 
   const right = document.createElement("div");
   right.className = "flex1";
-  const sc = o.final_scores||{};
-  const labels=["採光スコア","窓カバレッジ","動線効率","法規適合","空間効率"];
-  const keys=["south_score","window_coverage","circulation_eff","regulation","space_eff"];
-  right.innerHTML=`<div style="font-size:11px;font-weight:500;color:var(--tx1);margin-bottom:8px">最終評価スコア</div>`;
-  keys.forEach((k,i)=>{
-    const v=sc[k]||0; const col=v>=.8?T.green:v>=.4?T.amber:T.red;
-    right.innerHTML+=`<div class="score-bar">
-      <div class="score-bar-row"><span class="sl">${labels[i]}</span>
-        <span class="sv" style="color:${col}">${v.toFixed(3)}</span></div>
-      <div class="score-track"><div class="score-fill" style="width:${Math.min(100,v*100)}%;background:${col}"></div></div>
-      <div class="score-desc">${SCORE_DSC[i]||""}</div>
-    </div>`;
+  right.innerHTML = roomLegend() + zoneLegend(["1","2"]);
+  const sc = o.final_scores || {};
+  // final_total が別フィールドの場合は total に詰める
+  if (sc.total == null && o.final_total != null) sc.total = o.final_total;
+  right.innerHTML += scorePanel(sc, {
+    title: "最終評価スコア (Phase 7 基準からの累積変化)",
+    baseline: _findPhaseScores("constraint_eval"),
   });
-  right.innerHTML+=`<div class="score-total">
-    <span class="sl">総合</span>
-    <span class="sv">${(o.final_total||0).toFixed(3)}</span>
-  </div>`;
-  right.innerHTML+=`<div style="margin-top:14px;font-size:11px;font-weight:500;color:var(--tx1);margin-bottom:6px">配置部屋</div>
+  right.innerHTML += `<div class="panel-h">配置部屋</div>
     <div style="display:flex;flex-wrap:wrap;gap:4px">
       ${(o.room_list||[]).map(r=>`<div class="room-pill">
         <div class="rd" style="background:${r.color}"></div>
@@ -855,6 +1387,61 @@ function renderP10(card, o) {
   card.appendChild(row);
 }
 
+// ── P11: Corridor routing ──────────────────────────────────
+function renderP11(card, o) {
+  card.insertAdjacentHTML("beforeend", evalStageBanner("p11"));
+
+  const sm = o.site_mask, H = o.fine_h, W = o.fine_w;
+  const corridor = new Set((o.corridor_cells||[]).map(([r,c])=>`${r},${c}`));
+  const cv = makeGrid(o.room_grid, (v,r,c) => {
+    if (sm && !sm[r]?.[c]) return T.bg3;
+    if (corridor.has(`${r},${c}`)) return "#D4A373";  // 廊下 = タン色
+    return ROOM_CLR[v]||T.bg1;
+  }, H, W, o.entrance, [], o.room_id_grid);
+  const right = document.createElement("div");
+  right.className = "flex1";
+  // 部屋凡例 + 廊下色エントリ
+  right.innerHTML = roomLegend()
+    + `<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tx1);margin:-4px 0 8px 8px">
+         <span style="display:inline-block;width:12px;height:12px;background:#D4A373;border:1px solid var(--bg3);border-radius:2px"></span>
+         廊下 (Dijkstra 経路)
+       </div>`;
+
+  const conns = o.connections || [];
+  const skipped = o.skipped || [];
+  const corrCells = (o.corridor_cells||[]).length;
+  const totalCost = conns.reduce((s,c)=>s+(c.cost||0), 0);
+
+  right.innerHTML += `<div class="panel-h">接続サマリ
+    <span class="panel-h-sub">✓ ${conns.length} / ✗ ${skipped.length}</span></div>`;
+  right.innerHTML += `<div class="kv-row"><span class="k">廊下セル</span><span class="v">${corrCells}</span>
+    <span class="k" style="min-width:60px">合計 cost</span><span class="v">${totalCost}</span></div>`;
+
+  right.innerHTML += `<div class="panel-h">動線接続</div>`;
+  if (conns.length === 0 && skipped.length === 0) {
+    right.innerHTML += `<div class="info-box info-green">廊下不要 (全 PRIVATE 部屋が玄関直接接続可)</div>`;
+  }
+  conns.forEach(c => {
+    right.innerHTML += `<div style="display:flex;gap:8px;font-size:11px;margin-bottom:3px">
+      <span style="color:var(--green)">✓</span>
+      <span style="width:120px">${c.target_room}</span>
+      <span style="color:var(--tx2)">${c.path_length} セル / cost ${c.cost}</span>
+    </div>`;
+  });
+  skipped.forEach(s => {
+    right.innerHTML += `<div style="display:flex;gap:8px;font-size:11px;margin-bottom:3px">
+      <span style="color:var(--red)">✗</span>
+      <span>${s}</span>
+      <span style="color:var(--tx2)">接続失敗</span>
+    </div>`;
+  });
+  right.innerHTML += stats(o.stats);
+  const row = document.createElement("div");
+  row.className = "flex-row";
+  row.appendChild(cv); row.appendChild(right);
+  card.appendChild(row);
+}
+
 // ── Nav row ─────────────────────────────────────────────────
 function renderNav(idx, total) {
   const nav = document.getElementById("nav-row");
@@ -866,16 +1453,48 @@ function renderNav(idx, total) {
     <button class="nav-btn" onclick="renderPhase(${idx+1})" ${idx>=total-1?"disabled":""}>次 →</button>`;
 }
 
+// ── SiteContext panel ───────────────────────────────────────
+function toggleCtx() {
+  const p = document.getElementById("ctx-panel");
+  p.style.display = (p.style.display === "none") ? "block" : "none";
+}
+const CTX_PRESETS = {
+  default: {},
+  north_living: {prefer_north_living: true, notes:"北リビング志向"},
+  south_blocked: {obstruction:{south:0.8}, notes:"南隣に 3 階建て"},
+  view_east: {view_sides:{east:0.4}, notes:"東に桜並木・眺望"},
+  no_kasou: {honor_kasou:false, notes:"家相不問"},
+  rotated45: {north_rotation_deg:45, notes:"敷地が真北から+45°傾斜"},
+};
+function loadPreset(name) {
+  const ta = document.getElementById("ctx-json");
+  ta.value = JSON.stringify(CTX_PRESETS[name] || {}, null, 2);
+}
+function getSiteContext() {
+  const raw = (document.getElementById("ctx-json").value || "").trim();
+  if (!raw) return {};
+  try { return JSON.parse(raw); }
+  catch(e) { alert("SiteContext JSON パースエラー: " + e.message); throw e; }
+}
+
 // ── Rerun ───────────────────────────────────────────────────
-async function rerun() {
+async function rerun(seedOverride) {
   const btn = document.getElementById("run-btn");
+  const rbtn = document.getElementById("random-btn");
   const ld  = document.getElementById("loading");
-  btn.disabled = true; ld.style.display="flex";
+  let ctx;
+  try { ctx = getSiteContext(); } catch(e) { return; }
+  const seedInput = document.getElementById("seed-input");
+  const seed = (seedOverride !== undefined) ? seedOverride : parseInt(seedInput.value || "0", 10);
+  btn.disabled = true; if (rbtn) rbtn.disabled = true;
+  ld.style.display="flex";
   try {
     const r = await fetch("/api/run", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({shape:curShape, use_ga:true})
+      body: JSON.stringify({shape:curShape, use_ga:true,
+                            entrance_side:curEntranceSide,
+                            site_context:ctx, seed:seed})
     });
     const j = await r.json();
     if (j.ok) {
@@ -886,7 +1505,18 @@ async function rerun() {
       alert("エラー: " + j.error);
     }
   } catch(e) { alert("通信エラー: "+e); }
-  btn.disabled=false; ld.style.display="none";
+  btn.disabled=false; if (rbtn) rbtn.disabled=false;
+  ld.style.display="none";
+}
+
+// ── Random Rerun ─────────────────────────────────────────────
+// ランダムシードを生成して seed 入力欄に反映 + 再実行。
+// Phase 11 の softmax sampling と施工主好みが確率的に反映される。
+async function rerunRandom() {
+  const newSeed = Math.floor(Math.random() * 100000);
+  const seedInput = document.getElementById("seed-input");
+  seedInput.value = newSeed;
+  await rerun(newSeed);
 }
 </script>
 </body>

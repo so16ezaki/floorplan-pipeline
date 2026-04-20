@@ -62,6 +62,7 @@ def create_app(all_data: Dict[str, List[Dict[str, Any]]]) -> Any:
         use_ga = body.get("use_ga", True)
         entrance_side = body.get("entrance_side", "south")
         ctx_payload = body.get("site_context", {}) or {}
+        seed = int(body.get("seed", 0))
 
         try:
             import sys, os, importlib
@@ -107,10 +108,11 @@ def create_app(all_data: Dict[str, List[Dict[str, Any]]]) -> Any:
             pipe   = FloorplanPipeline()
             result = pipe.run(shape=shape, entrance_side=entrance_side,
                               use_ga=use_ga, collect_debug=True,
-                              site_context=ctx_obj)
+                              site_context=ctx_obj, seed=seed)
             phases_out = [serialize(d) for d in result["debug_log"]]
             all_data[shape] = phases_out
-            return jsonify({"ok": True, "shape": shape, "phases": phases_out})
+            return jsonify({"ok": True, "shape": shape, "phases": phases_out,
+                             "seed": seed})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 
