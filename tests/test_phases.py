@@ -1513,6 +1513,27 @@ class TestPhase08:
             f"GA regressed: baseline P7 total={baseline_total:.4f} "
             f"→ GA best total={ga_total:.4f}")
 
+    # ── ハード NG ─────────────────────────────────────────────
+    def test_hard_best_scores_keys_match(self, phase08_out):
+        """ハード: best_scores は Phase 7 と同一 key セットを返す (契約)。"""
+        assert set(phase08_out["best_scores"].keys()) == SCORE_KEYS
+
+    def test_hard_best_total_in_range(self, phase08_out):
+        """ハード: best_scores.total は [0,1] 範囲内。"""
+        total = phase08_out["best_scores"]["total"]
+        assert 0.0 <= total <= 1.0, f"GA best total={total} が範囲外"
+
+    def test_hard_ga_history_entry_shape(self, phase08_out):
+        """ハード: ga_history の各エントリは best/avg を保持。
+        best は最終的に有効値になる前に世代 0 で sentinel (-1e9) を取る場合あり。
+        最終 best だけ有効範囲を assert。"""
+        history = phase08_out["ga_history"]
+        assert len(history) > 0
+        for h in history:
+            assert "best" in h and "avg" in h
+        final_best = history[-1]["best"]
+        assert 0.0 <= final_best <= 1.0, f"最終 best={final_best} が範囲外"
+
 
 # ── Phase 9 ───────────────────────────────────────────────────────────
 class TestPhase09:
@@ -1597,3 +1618,20 @@ class TestPhase10:
         ratio = assigned / valid
         assert ratio >= 0.50, \
             f"配置率 {ratio:.2%} が低すぎる（最低 50% を期待）"
+
+    # ── ハード NG (Phase 10 出力契約) ─────────────────────────
+    def test_hard_final_total_in_range(self, phase10_out):
+        """ハード: final_total は [0,1] 範囲内。"""
+        total = phase10_out["final_total"]
+        assert 0.0 <= total <= 1.0, f"final_total={total} 範囲外"
+
+    def test_hard_final_scores_keys_match(self, phase10_out):
+        """ハード: final_scores は Phase 7 の SCORE_KEYS と同じ契約。"""
+        assert set(phase10_out["final_scores"].keys()) == SCORE_KEYS
+
+    def test_hard_no_rooms_outside_site(self, phase10_out, phase04_ctx):
+        """ハード: 最終 room_grid に敷地外セル割当なし。"""
+        rg = phase10_out["room_grid"]
+        outside = ~phase04_ctx["site_mask"]
+        assert int((rg[outside] != 0).sum()) == 0, \
+            "最終 room_grid に敷地外セルで非ゼロ値が残存"
