@@ -37,6 +37,7 @@ def create_app(all_data: Dict[str, List[Dict[str, Any]]]) -> Any:
     template_dir = os.path.join(os.path.dirname(__file__), "templates")
     static_dir   = os.path.join(os.path.dirname(__file__), "static")
     app = Flask(__name__, template_folder=template_dir, static_folder=static_dir)
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
 
     # ── HTML ─────────────────────────────────────────────────────
     @app.route("/")
@@ -59,10 +60,29 @@ def create_app(all_data: Dict[str, List[Dict[str, Any]]]) -> Any:
         body  = request.get_json(force=True) or {}
         shape = body.get("shape", "rectangle")
         use_ga = body.get("use_ga", True)
+        entrance_side = body.get("entrance_side", "south")
+        ctx_payload = body.get("site_context", {}) or {}
 
         try:
-            import sys, os
+            import sys, os, importlib
             sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+            # 開発時にコード変更を即反映するため依存モジュールを順番にリロード
+            for mod_name in ("config",
+                            "site_context",
+                            "phases.base",
+                            "phases._corridor_utils",
+                            "phases._corridor_typology",
+                            "phases._corridor_ng",
+                            "phases.phase01_site_grid", "phases.phase02_precompute",
+                            "phases.phase03_zoning",    "phases.phase04_upscale",
+                            "phases.phase05_room_place",
+                            "phases.phase07_evaluate",  "phases.phase08_ga",
+                            "phases.phase09_repair",    "phases.phase10_finalize",
+                            "phases.phase11_corridor",
+                            "phases", "pipeline"):
+                # phase06 (旧廊下生成) は削除済。reload リストに入れない。
+                if mod_name in sys.modules:
+                    importlib.reload(sys.modules[mod_name])
             from pipeline import FloorplanPipeline
             import numpy as np
 
@@ -79,8 +99,15 @@ def create_app(all_data: Dict[str, List[Dict[str, Any]]]) -> Any:
                     return [serialize(i) for i in obj]
                 return obj
 
+            # SiteContext: dict → SiteContext インスタンス化
+            from site_context import SiteContext
+            allowed = SiteContext.__dataclass_fields__
+            ctx_obj = SiteContext(**{k: v for k, v in ctx_payload.items() if k in allowed})
+
             pipe   = FloorplanPipeline()
-            result = pipe.run(shape=shape, use_ga=use_ga, collect_debug=True)
+            result = pipe.run(shape=shape, entrance_side=entrance_side,
+                              use_ga=use_ga, collect_debug=True,
+                              site_context=ctx_obj)
             phases_out = [serialize(d) for d in result["debug_log"]]
             all_data[shape] = phases_out
             return jsonify({"ok": True, "shape": shape, "phases": phases_out})
