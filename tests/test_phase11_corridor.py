@@ -243,3 +243,77 @@ class TestForcedTypologies:
         out = _run_p11(phase10_out, phase09_out_no_ga, phase04_ctx,
                        force_typology="E_mixed")
         assert _required_connected(out)
+
+
+# ─────────────────────────────────────────────────────────────────
+# 自然発生パターン (force_typology なし、敷地面積ベース)
+# docs §F-2: 類型採用は敷地面積・AR で決定。大敷地では廊下必要、
+# 小敷地では部屋隣接で接続し廊下不要。
+# ─────────────────────────────────────────────────────────────────
+class TestNaturalCorridorGeneration:
+    """force_typology を使わず default 実行で廊下が自然発生するかを検証。"""
+
+    @staticmethod
+    def _run_full(shape, side):
+        from pipeline import FloorplanPipeline
+        import numpy as np
+        import random
+        np.random.seed(0); random.seed(0)
+        pipe = FloorplanPipeline()
+        return pipe.run(shape=shape, entrance_side=side,
+                        use_ga=False, collect_debug=False)
+
+    @pytest.mark.parametrize("shape,min_cells", [
+        ("平屋", 5),       # 119㎡ 6×6 粗: 多室で廊下 5+ セル期待
+        ("大平屋", 20),    # 212㎡ 8×8 粗: 廊下 20+ セル期待
+    ])
+    def test_large_site_generates_corridor(self, shape, min_cells):
+        """推奨: 大敷地 (100㎡+) では自然に廊下が生成される (多室化で隣接接続不可)。"""
+        r = self._run_full(shape, "south")
+        corridor = r["final"]["corridor_cells"]
+        assert len(corridor) >= min_cells, \
+            f"{shape}: corridor {len(corridor)} セル (期待 >={min_cells})"
+
+    @pytest.mark.parametrize("shape", ["rectangle", "小"])
+    def test_small_site_may_omit_corridor(self, shape):
+        """一般: 小敷地 (50㎡ 級, 1LDK 相当) は部屋隣接で接続され廊下不要も可。
+        docs §F-2 統計: 50㎡級は廊下最小。corridor=0 でも仕様通り。"""
+        r = self._run_full(shape, "south")
+        final = r["final"]
+        # 廊下が 0 でも必須部屋接続は成立していること
+        out_for_check = {
+            "room_grid": final["room_grid"],
+            "room_id_grid": final["room_id_grid"],
+            "entrance": final["entrance"],
+            "placed_rooms": final["placed_rooms"],
+        }
+        assert _required_connected(out_for_check), \
+            f"{shape}: 廊下 {len(final['corridor_cells'])} セルで必須部屋未接続"
+
+    def test_hard_corridor_cells_are_valid_type(self):
+        """ハード: corridor_cells 座標の room_grid 値は CORRIDOR のみ。"""
+        from config import RoomType
+        r = self._run_full("平屋", "south")
+        final = r["final"]
+        rg = final["room_grid"]
+        for (rr, cc) in final["corridor_cells"]:
+            assert int(rg[rr][cc]) == int(RoomType.CORRIDOR), \
+                f"corridor_cell ({rr},{cc}) が CORRIDOR 型でない (値={rg[rr][cc]})"
+
+    def test_hard_corridor_cells_inside_site(self):
+        """ハード: 廊下セルは全て敷地内に収まる。"""
+        r = self._run_full("平屋", "south")
+        final = r["final"]
+        site = final["site_mask"]
+        for (rr, cc) in final["corridor_cells"]:
+            assert site[rr][cc], f"廊下セル ({rr},{cc}) が敷地外"
+
+    def test_soft_center_typology_reports_has_corridor_when_large(self):
+        """ソフト: 大敷地で C_center を自然に選ぶとき、廊下 > 0 セルが実体として
+        存在すべき (C_center 報告 + cells=0 は表示と実体の不整合)。"""
+        r = self._run_full("平屋", "south")
+        final = r["final"]
+        typology = final["stats"]["類型"]
+        if typology == "C_center":
+            assert len(final["corridor_cells"]) > 0, \
+                "C_center 報告だが廊下 0 セル (表示/実体の乖離)"
