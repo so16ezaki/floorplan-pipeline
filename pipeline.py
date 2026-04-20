@@ -132,7 +132,7 @@ class FloorplanPipeline:
         use_ga:        bool  = True,
         collect_debug: bool  = True,
         site_context = None,
-        seed:          int   = 0,
+        seed:          int | None = None,
     ) -> Dict[str, Any]:
         """
         パイプラインを全フェーズ実行する。
@@ -167,14 +167,19 @@ class FloorplanPipeline:
             site_context = SiteContext.from_json(site_context)
 
         # seed を context に注入 (Phase 11 の softmax sampling が利用)。
-        # numpy/random のグローバル状態も設定し、GA 等の再現性を確保。
-        import numpy as _np
-        import random as _random
-        _np.random.seed(int(seed))
-        _random.seed(int(seed))
+        # 明示 seed 指定時のみ numpy/random グローバル状態をリセットし再現性を
+        # 確保する。None (デフォルト) のときは既存の global state を触らない
+        # (conftest fixture や他テストが pre-seed している前提の互換性)。
+        if seed is not None:
+            import numpy as _np
+            import random as _random
+            _np.random.seed(int(seed))
+            _random.seed(int(seed))
 
+        seed_for_ctx = int(seed) if seed is not None else 0
         debug_log: List[Dict[str, Any]] = []
-        ctx: Dict[str, Any] = {"site_context": site_context, "seed": int(seed)}
+        ctx: Dict[str, Any] = {"site_context": site_context,
+                                "seed": seed_for_ctx}
 
         # ── Phase 1 ──────────────────────────────────────────────
         # coarse_h/w は Phase 1 側で site_mask.shape から自動導出する

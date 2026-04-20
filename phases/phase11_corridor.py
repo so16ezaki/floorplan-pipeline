@@ -148,13 +148,17 @@ class Phase11Corridor(BasePhase):
             trial_cells = {rid: set(cs) for rid, cs in base_cells.items()}
             trial_carved: List[Tuple[int, int]] = list(base_carved)
 
+            # 各 trial は独立 rng を用い、fallback の試行数に関わらず
+            # 下流 (last-ditch repair / 最終選択後の routing) の rng 状態が
+            # 安定するようにする。seed + typ-hash で決定的。
+            trial_rng = random.Random(seed * 1000 + hash(typ) % 1000)
             ok = _route_with_typology(
                 typ, trial_corridor, trial_room_grid, trial_room_id_grid,
                 trial_cells, trial_carved,
                 site_mask=site_mask, zone_grid=zone_grid,
                 entrance=entrance, entrance_rid=entrance_rid,
                 required_rids=required_rids, min_by_rid=min_by_rid,
-                info=info, budget=typ_budget, rng=rng,
+                info=info, budget=typ_budget, rng=trial_rng,
             )
             snap = (trial_corridor, trial_room_grid, trial_room_id_grid,
                     trial_cells, trial_carved)
@@ -210,13 +214,14 @@ class Phase11Corridor(BasePhase):
                 # inputs["room_grid"] などから再構築する必要があるが、
                 # best_effort パスで最終確定するので、このブロックは
                 # 試行状態を汚染しない形で実行する。
+                safety_rng = random.Random(seed * 1000 + hash(typ) % 1000)
                 ok = _route_with_typology(
                     typ, safety_corridor, safety_room_grid,
                     safety_room_id_grid, safety_cells, safety_carved,
                     site_mask=site_mask, zone_grid=zone_grid,
                     entrance=entrance, entrance_rid=entrance_rid,
                     required_rids=required_rids, min_by_rid=min_by_rid,
-                    info=info, budget=typ_budget, rng=rng,
+                    info=info, budget=typ_budget, rng=safety_rng,
                 )
                 snap = (safety_corridor, safety_room_grid,
                         safety_room_id_grid, safety_cells, safety_carved)
