@@ -456,6 +456,12 @@ class Phase11Corridor(BasePhase):
             # Phase 7 再評価失敗時はパススルー (入力が欠けてる場合等)
             pass
 
+        # ── 類型ラベル整合性: A_less なのに廊下セルが存在する場合は
+        # 「廊下なし」主張と矛盾するので E_mixed として報告する
+        # (last-ditch repair で carve した場合に発生)。
+        if chosen_typology == "A_less" and len(carved_cells) > 0:
+            chosen_typology = "E_mixed"
+
         # ── stats ───────────────────────────────────────────────
         loop = has_circulation_loop(corridor_mask, room_id_grid, entrance_rid)
         hard_counts = {k: len(v) for k, v in hard_viol.items() if len(v) > 0}
