@@ -1167,6 +1167,151 @@ class TestPhase05:
                 return
         pytest.fail("ENTRANCE 部屋が配置されていない")
 
+    # ── ハード NG (絶対に存在しない Phase 5 出力) ──────────────
+    def test_hard_no_cell_belongs_to_multiple_rooms(self, phase05_out):
+        """ハード: 1 セルは高々 1 部屋にしか属さない。room_id_grid は排他。"""
+        rid = phase05_out["room_id_grid"]
+        # placed_rooms の cells を集計、セルが複数 room_id に属すとエラー
+        seen = {}
+        for room in phase05_out["placed_rooms"]:
+            for r, c in room["cells"]:
+                key = (int(r), int(c))
+                assert key not in seen, \
+                    f"セル {key} が部屋 {seen[key]} と {room['room_id']} の両方に属す"
+                seen[key] = room["room_id"]
+                assert rid[r, c] == room["room_id"], \
+                    f"セル {key} room_id_grid={rid[r, c]} ≠ placed_rooms={room['room_id']}"
+
+    def test_hard_room_grid_values_are_valid_room_types(self, phase05_out):
+        """ハード: room_grid の値は 0 (未割当) または RoomType 有効値のみ。"""
+        rg = phase05_out["room_grid"]
+        valid_types = {0} | {int(rt) for rt in RoomType}
+        unique = set(int(v) for v in np.unique(rg))
+        assert unique <= valid_types, \
+            f"room_grid に無効値: {unique - valid_types}"
+
+    def test_hard_wet_rooms_majority_in_wet_mask(self, phase05_out, phase04_ctx):
+        """ハード近接: BATH/TOILET は wet_mask 内に大部分 (>=60%) 存在。
+        wet 先決方針に基づく配置規律が崩れているケースを検出。"""
+        wm = phase04_ctx["wet_mask"]
+        for room in phase05_out["placed_rooms"]:
+            if room["room_type"] not in (int(RoomType.BATH), int(RoomType.TOILET)):
+                continue
+            if not room["cells"]:
+                continue
+            in_wet = sum(1 for r, c in room["cells"] if wm[r, c])
+            ratio = in_wet / len(room["cells"])
+            assert ratio >= 0.6, \
+                f"{room['room_name']} の wet_mask 内セル率 {ratio:.0%} < 60%"
+
+    # ── 推奨/一般 (デフォルトで統計主流配置が出る) ────────────
+    def test_general_ldk_south_dominant(self, phase05_out, phase04_ctx):
+        """推奨: LDK (LIVING) の重心はグリッド南半分 (row > H/2)。"""
+        rooms = [r for r in phase05_out["placed_rooms"]
+                 if r["room_type"] == int(RoomType.LIVING) and r["cells"]]
+        if not rooms:
+            pytest.skip("LIVING 部屋なし")
+        H = phase04_ctx["fine_h"]
+        room = rooms[0]
+        rs = [r for r, _ in room["cells"]]
+        center = sum(rs) / len(rs)
+        assert center > H / 2, f"LDK 重心 row={center:.2f} が南半分でない (H={H})"
+
+    def test_general_wet_rooms_north_dominant(self, phase05_out, phase04_ctx):
+        """推奨: BATH/TOILET の重心はグリッド北半分 (統計北/北西主流)。"""
+        H = phase04_ctx["fine_h"]
+        for room in phase05_out["placed_rooms"]:
+            if room["room_type"] not in (int(RoomType.BATH), int(RoomType.TOILET)):
+                continue
+            if not room["cells"]:
+                continue
+            rs = [r for r, _ in room["cells"]]
+            center = sum(rs) / len(rs)
+            assert center < H / 2, \
+                f"{room['room_name']} 重心 row={center:.2f} が北半分でない (H={H})"
+
+    # ── ソフト NG (SiteContext で少数派配置が実際に出せる) ────
+    def test_soft_north_living_ldk_moves_north(self):
+        """ソフト: prefer_north_living で LDK 重心が北側に寄る。"""
+        from phases import (Phase01SiteGrid, Phase02Precompute, Phase03Zoning,
+                            Phase04Upscale, Phase05RoomPlacement)
+        from site_context import SiteContext
+        def run_ldk_center(ctx_kwargs):
+            ctx_obj = SiteContext(**ctx_kwargs)
+            p1 = Phase01SiteGrid()(dict(
+                shape="rectangle", cell_size_m=CELL_SIZE_M, entrance_side="south"))
+            p2 = Phase02Precompute()(dict(p1, site_context=ctx_obj))
+            p3 = Phase03Zoning()(dict(p2, site_context=ctx_obj))
+            p4 = Phase04Upscale()({**p2, **p3, "scale": SCALE, "site_context": ctx_obj})
+            p4["room_program"] = DEFAULT_ROOM_PROGRAM
+            p4["cell_size_m"] = CELL_SIZE_M
+            p5 = Phase05RoomPlacement()(dict(p4))
+            for r in p5["placed_rooms"]:
+                if r["room_type"] == int(RoomType.LIVING) and r["cells"]:
+                    rs = [rr for rr, _ in r["cells"]]
+                    return sum(rs) / len(rs)
+            return None
+        c_def   = run_ldk_center({})
+        c_north = run_ldk_center({"prefer_north_living": True})
+        if c_def is None or c_north is None:
+            pytest.skip("LIVING 部屋が配置されない")
+        assert c_north < c_def, \
+            f"prefer_north_living で LDK 重心が北へ移動しない ({c_def:.2f} → {c_north:.2f})"
+
+    # ── 徹底: 全 shape × 全 side で Phase 5 ハード不変条件 ─────
+    @staticmethod
+    def _run_p5_thorough(shape, side):
+        from phases import (Phase01SiteGrid, Phase02Precompute, Phase03Zoning,
+                            Phase04Upscale, Phase05RoomPlacement)
+        p1 = Phase01SiteGrid()(dict(
+            shape=shape, cell_size_m=CELL_SIZE_M, entrance_side=side))
+        p2 = Phase02Precompute()(dict(p1))
+        p3 = Phase03Zoning()(dict(p2))
+        p4 = Phase04Upscale()({**p2, **p3, "scale": SCALE})
+        p4["room_program"] = DEFAULT_ROOM_PROGRAM
+        p4["cell_size_m"] = CELL_SIZE_M
+        return Phase05RoomPlacement()(dict(p4)), p4
+
+    @pytest.mark.thorough
+    @pytest.mark.parametrize("shape", list(SITE_SHAPES.keys()))
+    @pytest.mark.parametrize("side", ["north", "south", "east", "west"])
+    def test_thorough_phase5_invariants(self, shape, side):
+        """徹底: 全 (shape × side) で Phase 5 のハード不変条件:
+        - セル重複なし
+        - room_grid 値は有効 RoomType のみ
+        - 敷地外にセル無し
+        - 各部屋 4-連結
+        - 玄関部屋 seed = 玄関ドア
+        """
+        p5, p4 = self._run_p5_thorough(shape, side)
+        tag = f"{shape}/{side}"
+        rg = p5["room_grid"]
+        rid = p5["room_id_grid"]
+        site = p4["site_mask"]
+        # 敷地外セル無し
+        assert not (rg[~site] != 0).any(), f"{tag}: 敷地外セルに部屋"
+        # 値域
+        valid_types = {0} | {int(rt) for rt in RoomType}
+        assert set(int(v) for v in np.unique(rg)) <= valid_types, \
+            f"{tag}: room_grid に無効値"
+        # セル重複・連結性
+        seen = {}
+        for room in p5["placed_rooms"]:
+            cells = [tuple(c) for c in room["cells"]]
+            for key in cells:
+                assert key not in seen, f"{tag}: セル {key} 重複"
+                seen[key] = room["room_id"]
+            if cells:
+                assert _is_4connected(cells), \
+                    f"{tag}: {room['room_name']} 非連結"
+        # 玄関整合
+        er, ec = p4["entrance"]
+        entrance_rooms = [r for r in p5["placed_rooms"]
+                          if r["room_type"] == int(RoomType.ENTRANCE)]
+        if entrance_rooms:
+            assert tuple(entrance_rooms[0]["seed"]) == (er, ec), \
+                f"{tag}: 玄関 seed ≠ ドア位置"
+
     def test_placement_order(self, phase05_out):
         """配置順は 玄関 → 水回り → パブリック → プライベート。
         room_id は配置順に振られるので room_id 順でカテゴリの単調性を確認。
