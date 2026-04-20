@@ -1378,6 +1378,100 @@ class TestPhase07:
         s = phase07_out["scores"]
         assert s["space_eff"] <= s["circulation_eff"] + 1e-9
 
+    # ── ハード NG (評価出力の有効性) ──────────────────────────
+    def test_hard_all_scores_in_unit_range(self, phase07_out):
+        """ハード: south/window/circulation/space/rect/min_size/max_size/
+        aspect/direction_fit/mask/total は全て [0.0, 1.0] 範囲内。"""
+        s = phase07_out["scores"]
+        for k in ("south_score", "window_coverage", "circulation_eff",
+                  "space_eff", "rect_score", "min_size_score",
+                  "max_size_score", "aspect_score", "direction_fit",
+                  "total"):
+            v = s[k]
+            assert 0.0 <= v <= 1.0, f"{k}={v} が [0,1] 範囲外"
+        if s.get("mask_score") is not None:
+            assert 0.0 <= s["mask_score"] <= 1.0
+
+    def test_hard_empty_site_returns_zero(self):
+        """ハード: 有効セル 0 の敷地では total=0 を返す (ゼロ除算しない)。"""
+        from phases import Phase07Evaluate
+        import numpy as np
+        empty_mask = np.zeros((8, 8), dtype=bool)
+        out = Phase07Evaluate()(dict(
+            room_grid=np.zeros((8, 8), dtype=np.int8),
+            site_mask=empty_mask,
+            window_mask=np.zeros((8, 8), dtype=bool),
+            fine_h=8, fine_w=8,
+        ))
+        assert out["scores"]["total"] == 0.0
+
+    # ── ソフト NG (少数派誘発で統計逆方向のスコアが下がる) ───
+    def test_soft_north_living_lowers_direction_fit(self):
+        """ソフト: prefer_north_living で LDK が北に寄り、direction_fit が低下。
+        ROOM_DIRECTION_STATS は LIVING=南主流 固定なので、北配置は「主流から外れる」
+        = direction_fit 減少 (少数派ペナルティ) が期待動作。"""
+        from phases import (Phase01SiteGrid, Phase02Precompute, Phase03Zoning,
+                            Phase04Upscale, Phase05RoomPlacement, Phase07Evaluate)
+        from site_context import SiteContext
+        from config import COVERAGE_LIMIT, RESIDENTIAL_TYPES
+        def run_direction_fit(ctx_kwargs):
+            ctx_obj = SiteContext(**ctx_kwargs)
+            p1 = Phase01SiteGrid()(dict(
+                shape="rectangle", cell_size_m=CELL_SIZE_M, entrance_side="south"))
+            p2 = Phase02Precompute()(dict(p1, site_context=ctx_obj))
+            p3 = Phase03Zoning()(dict(p2, site_context=ctx_obj))
+            p4 = Phase04Upscale()({**p2, **p3, "scale": SCALE, "site_context": ctx_obj})
+            p4["room_program"] = DEFAULT_ROOM_PROGRAM
+            p4["cell_size_m"] = CELL_SIZE_M
+            p5 = Phase05RoomPlacement()(dict(p4))
+            p7 = Phase07Evaluate()({**p4, **p5,
+                "coverage_limit": COVERAGE_LIMIT,
+                "residential_types": [int(t) for t in RESIDENTIAL_TYPES]})
+            return p7["scores"]["direction_fit"]
+        f_def   = run_direction_fit({})
+        f_north = run_direction_fit({"prefer_north_living": True})
+        assert f_north < f_def, \
+            f"prefer_north_living で direction_fit 低下せず ({f_def:.3f} → {f_north:.3f})"
+
+    # ── 推奨/一般 (デフォルト入力で一定以上のスコア) ──────────
+    def test_general_default_total_reasonable(self, phase07_out):
+        """推奨: デフォルト入力で total >= 0.4 (全指標が極端に崩れない)。"""
+        total = phase07_out["scores"]["total"]
+        assert total >= 0.4, f"デフォルト total={total} < 0.4 (評価系が崩壊)"
+
+    def test_general_default_circulation_high(self, phase07_out):
+        """推奨: デフォルトでは動線効率が 0.9+ (部屋で敷地ほぼ埋まる)。"""
+        circ = phase07_out["scores"]["circulation_eff"]
+        assert circ >= 0.9, f"circulation_eff={circ} < 0.9"
+
+    # ── 徹底: 全 shape × 全 side でスコア値域不変 ─────────────
+    @pytest.mark.thorough
+    @pytest.mark.parametrize("shape", list(SITE_SHAPES.keys()))
+    @pytest.mark.parametrize("side", ["north", "south", "east", "west"])
+    def test_thorough_scores_in_range(self, shape, side):
+        """徹底: 全 (shape × side) で全スコアが [0,1] 範囲内。"""
+        from phases import (Phase01SiteGrid, Phase02Precompute, Phase03Zoning,
+                            Phase04Upscale, Phase05RoomPlacement, Phase07Evaluate)
+        from config import COVERAGE_LIMIT, RESIDENTIAL_TYPES
+        p1 = Phase01SiteGrid()(dict(
+            shape=shape, cell_size_m=CELL_SIZE_M, entrance_side=side))
+        p2 = Phase02Precompute()(dict(p1))
+        p3 = Phase03Zoning()(dict(p2))
+        p4 = Phase04Upscale()({**p2, **p3, "scale": SCALE})
+        p4["room_program"] = DEFAULT_ROOM_PROGRAM
+        p4["cell_size_m"] = CELL_SIZE_M
+        p5 = Phase05RoomPlacement()(dict(p4))
+        p7 = Phase07Evaluate()({**p4, **p5,
+            "coverage_limit": COVERAGE_LIMIT,
+            "residential_types": [int(t) for t in RESIDENTIAL_TYPES]})
+        s = p7["scores"]
+        tag = f"{shape}/{side}"
+        for k in ("south_score", "window_coverage", "circulation_eff",
+                  "space_eff", "rect_score", "min_size_score",
+                  "max_size_score", "aspect_score", "direction_fit", "total"):
+            v = s[k]
+            assert 0.0 <= v <= 1.0, f"{tag}: {k}={v} 範囲外"
+
 
 # ── Phase 8 (GA) ─────────────────────────────────────────────────────
 @pytest.mark.slow
