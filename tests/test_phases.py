@@ -1105,9 +1105,14 @@ class TestPhase05:
                 continue  # 物置はプログラム外
             prog = sorted_prog[room["room_id"] - 1]
             mn, mx = prog[1], prog[2]
-            # Step 3 最終吸収 (制約違反最小) で max を大幅に超える可能性あり
-            # min 下限チェックのみ、max 上限は撤廃
-            mx = 10 ** 9
+            # 課題 2 (2026-04-21): 玄関と水回りは max を hard 制約として維持。
+            # それ以外は Step 3 最終吸収で max を超え得る (LDK 等の大部屋に
+            # pocket セルが寄せられるため)。
+            ent_or_wet = int(room["room_type"]) in (
+                int(RoomType.ENTRANCE), int(RoomType.BATH), int(RoomType.TOILET),
+            )
+            if not ent_or_wet:
+                mx = 10 ** 9
             cells = [tuple(c) for c in room["cells"]]
             assert _is_4connected(cells), \
                 f"部屋 {room['room_name']} (id={room['room_id']}) が連結でない"
