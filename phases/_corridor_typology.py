@@ -163,22 +163,38 @@ def bias_typology_weights(base_weights: Dict[str, float],
     ent_side = info.get("ent_side", "south")
     axis_v = info["axis"] == "v"   # 縦長: row 方向が長い
 
+    # 閾値は Phase 11 が受け取る細グリッド (SCALE^2 倍) セル数基準。
+    # 粗 16 = 細 64 = ~53㎡, 粗 36 = 細 144 = 119㎡ 等。
+    # area <= 80 : 50㎡級以下 (小敷地 / 小さな 1LDK 住宅)
+    # area <= 200: 50-125㎡ 中規模住宅
+    # area >= 200: 大邸宅
+    SMALL_AREA = 80
+    MID_AREA = 200
+    LARGE_AREA = 400
+
     # ── A_less: 小敷地 + 少部屋 で大幅 boost
-    if area <= 25:  # ≒ 30㎡ (小敷地)
+    # docs §F-2: 極小ワンルーム相当で廊下不要
+    if area <= SMALL_AREA * 0.6:  # ≒ 30㎡ 極小
         w["A_less"] *= 2.0
     if n_rooms <= 4:
         w["A_less"] *= 1.4
 
-    # ── B_hall: 中小敷地 + 南玄関 + 一般的な住戸サイズで boost
-    if 25 < area <= 60:   # 30-75㎡ (50㎡級中心)
+    # ── B_hall: 小中敷地 + 南玄関 = 玄関ホール型が統計主流
+    # docs §F-2: 50㎡級は 1LDK + 玄関ホール のコンパクト住宅主流
+    if area <= SMALL_AREA:  # ≒ 50㎡ 以下 (rectangle 4x4 等)
+        w["B_hall"] *= 2.0
+    elif area <= MID_AREA:
         w["B_hall"] *= 1.8
     if ent_side == "south":
         w["B_hall"] *= 1.2
 
     # ── C_center: 中大敷地 + 多部屋 + 正方形 + 南北軸
-    if area >= 50 and n_rooms >= 5:
+    # docs §F-2: 中廊下型は「多室・南北軸・2階建て」と関連、小敷地では稀
+    if area <= SMALL_AREA:  # 小敷地で中廊下型は非主流
+        w["C_center"] *= 0.4
+    if area >= MID_AREA and n_rooms >= 5:
         w["C_center"] *= 1.4
-    if 0.8 <= 1.0/max(ar, 1e-9) <= 1.0 and ar <= 1.3:  # 正方形寄り
+    if 0.8 <= 1.0/max(ar, 1e-9) <= 1.0 and ar <= 1.3:
         w["C_center"] *= 1.2
     if axis_v:
         w["C_center"] *= 1.1
@@ -191,7 +207,7 @@ def bias_typology_weights(base_weights: Dict[str, float],
         w["D_side"] *= 1.2
 
     # ── E_mixed: 大面積の非矩形フォールバック
-    if area >= 100:
+    if area >= LARGE_AREA:
         w["E_mixed"] *= 1.3
 
     # ── 多部屋 は C_center を追加加点 (既存踏襲)

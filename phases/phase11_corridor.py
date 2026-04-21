@@ -147,6 +147,17 @@ class Phase11Corridor(BasePhase):
             trial_room_id_grid = base_room_id_grid.copy()
             trial_cells = {rid: set(cs) for rid, cs in base_cells.items()}
             trial_carved: List[Tuple[int, int]] = list(base_carved)
+            # B_hall 類型: 玄関ホール carve (docs §F-2 江戸期農家広間型)
+            # primary target が B_hall (softmax で選ばれた or force) の場合のみ
+            # 玄関ホール化を実行。fallback 経由で B_hall が来た場合は carve しない
+            # (大敷地で他類型が infeasible だったケース = ホール不要な規模)。
+            if typ == "B_hall" and target_typology == "B_hall":
+                self._carve_entrance_hall(
+                    trial_corridor, trial_room_grid, trial_room_id_grid,
+                    trial_cells, trial_carved,
+                    entrance=entrance, entrance_rid=entrance_rid,
+                    min_by_rid=min_by_rid,
+                )
 
             # 各 trial は独立 rng を用い、fallback の試行数に関わらず
             # 下流 (last-ditch repair / 最終選択後の routing) の rng 状態が
@@ -210,6 +221,8 @@ class Phase11Corridor(BasePhase):
                 safety_cells = {rid: set(cs)
                                 for rid, cs in cells_by_rid.items()}
                 safety_carved: List[Tuple[int, int]] = []
+                # safety fallback 段階では B_hall 玄関ホール carve はスキップ。
+                # この段階に来る = 他類型の routing が全て失敗 = ホール余地なし。
                 # cells_by_rid は外側で定義された元の状態を参照するため
                 # inputs["room_grid"] などから再構築する必要があるが、
                 # best_effort パスで最終確定するので、このブロックは
@@ -498,6 +511,94 @@ class Phase11Corridor(BasePhase):
             cell_size_m=cell_size_m,
             stats=stats,
         )
+
+
+    # ─────────────────────────────────────────────────────────────
+    @staticmethod
+    def _carve_entrance_hall(corridor_mask, room_grid, room_id_grid,
+                              cells_by_rid, carved,
+                              entrance, entrance_rid, min_by_rid):
+        """B_hall 類型用: 玄関に隣接する「ホール」セルを CORRIDOR 化する。
+
+        docs §F-2 B ホール型: 玄関ホール 1-3 畳のハブ。50㎡ 級小敷地でも
+        広間型住宅として成立するパターン。
+
+        Strategy:
+        1. 玄関部屋が min_cells を超えるセルを持つなら、ドアから遠い
+           非ドア セルを廊下化 (土間+ホール 内部分割)
+        2. 足りなければ、玄関セルに 4-隣接する PUB-zone 部屋 (LDK/DINING/
+           KITCHEN) のセルを借りる。donor 部屋の cells - 1 >= min_cells を
+           保証する範囲で最大 HUB_MAX_CELLS まで。
+        """
+        door_r, door_c = entrance
+        ent_cells = set(cells_by_rid.get(entrance_rid, set()))
+        if not ent_cells:
+            return
+        ent_min = int(min_by_rid.get(entrance_rid, 1))
+        H, W = room_grid.shape
+        carved_count = 0
+        hub_max = CORRIDOR_HUB_MAX_CELLS
+
+        # ── Step 1: 玄関 overflow セル (min を超えている分) を廊下化
+        if len(ent_cells) > ent_min:
+            non_door = [(r, c) for (r, c) in ent_cells
+                        if (r, c) != (door_r, door_c)]
+            non_door.sort(key=lambda rc:
+                          abs(rc[0] - door_r) + abs(rc[1] - door_c),
+                          reverse=True)
+            can_carve = min(len(ent_cells) - ent_min, hub_max - carved_count)
+            for (r, c) in non_door[:can_carve]:
+                _carve((r, c), corridor_mask, room_grid, room_id_grid,
+                       cells_by_rid, carved)
+                carved_count += 1
+
+        # ── Step 2: 足りなければ隣接 PUB (LDK/DINING/KITCHEN) から借用
+        pub_donor_types = {int(RoomType.LIVING), int(RoomType.DINING),
+                            int(RoomType.KITCHEN)}
+        if carved_count < 1:  # 最低 1 セルはホール化したい
+            # ent_cells (既に一部 carve された場合は残り) を再取得
+            current_ent = list(cells_by_rid.get(entrance_rid, set()))
+            donor_candidates: List[Tuple[int, int, int]] = []  # (dist, r, c)
+            seen_cells = set()
+            for (er, ec) in current_ent:
+                for dr, dc in DIRS:
+                    nr, nc = er + dr, ec + dc
+                    if not (0 <= nr < H and 0 <= nc < W):
+                        continue
+                    if (nr, nc) in seen_cells:
+                        continue
+                    if corridor_mask[nr, nc]:
+                        continue
+                    donor_rid = int(room_id_grid[nr, nc])
+                    if donor_rid <= 0 or donor_rid == entrance_rid:
+                        continue
+                    donor_type = int(room_grid[nr, nc])
+                    if donor_type not in pub_donor_types:
+                        continue
+                    # donor 部屋が 1 セル失っても min を保てるか
+                    donor_cells_now = len(cells_by_rid.get(donor_rid, set()))
+                    donor_min = int(min_by_rid.get(donor_rid, 1))
+                    if donor_cells_now - 1 < donor_min:
+                        continue
+                    seen_cells.add((nr, nc))
+                    # ドアから距離 (遠いほど良い = ホールらしい)
+                    dist = abs(nr - door_r) + abs(nc - door_c)
+                    donor_candidates.append((dist, nr, nc))
+            donor_candidates.sort(reverse=True)
+            for _, r, c in donor_candidates:
+                if carved_count >= hub_max or carved_count >= 2:
+                    break
+                # 再確認 (前のループで donor 部屋が更に削られた場合)
+                donor_rid = int(room_id_grid[r, c])
+                if donor_rid <= 0 or donor_rid == entrance_rid:
+                    continue
+                donor_cells_now = len(cells_by_rid.get(donor_rid, set()))
+                donor_min = int(min_by_rid.get(donor_rid, 1))
+                if donor_cells_now - 1 < donor_min:
+                    continue
+                _carve((r, c), corridor_mask, room_grid, room_id_grid,
+                       cells_by_rid, carved)
+                carved_count += 1
 
 
 # ─────────────────────────────────────────────────────────────────
