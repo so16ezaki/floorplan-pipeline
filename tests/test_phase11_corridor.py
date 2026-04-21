@@ -357,3 +357,49 @@ class TestNaturalCorridorGeneration:
         pipe = FloorplanPipeline()
         return pipe.run(shape=shape, entrance_side=side,
                         use_ga=False, collect_debug=False, seed=seed)
+
+    @pytest.mark.parametrize("shape,side", [
+        ("中", "south"), ("中", "east"), ("中", "north"), ("中", "west"),
+        ("平屋", "south"), ("小", "south"),
+    ])
+    def test_no_stray_corridor_inside_single_room(self, shape, side):
+        """ハード: 廊下セルは部屋内部に孤立して存在してはならない。
+
+        Phase 11 の _carve_typology_signature が C_center/D_side の
+        位置フィルタだけで候補を選ぶと、LDK などの donor 部屋の中央に
+        ポツンと孤立廊下セルが carve されることがあった (bug)。
+        境界制約で防止する。
+        """
+        for seed in range(40):
+            r = self._run_full_seeded(shape, side, seed)
+            final = r["final"]
+            rg = final["room_grid"]
+            rid = final["room_id_grid"]
+            H, W = rg.shape
+            corr_type = int(RoomType.CORRIDOR)
+            ent = tuple(final["entrance"])
+            for (rr, cc) in final["corridor_cells"]:
+                # 4-隣接に corridor / 玄関セル / 異 rid が一つもなければ
+                # stray (donor 部屋の中央に孤立廊下)
+                rids = set()
+                has_corr_n = False
+                adj_entrance = False
+                for dr, dc in DIRS:
+                    nr, nc = rr + dr, cc + dc
+                    if not (0 <= nr < H and 0 <= nc < W):
+                        continue
+                    if int(rg[nr, nc]) == corr_type:
+                        has_corr_n = True
+                    if (nr, nc) == ent:
+                        adj_entrance = True
+                    rids.add(int(rid[nr, nc]))
+                # rids を「廊下以外のセル」に絞る: 廊下セルは rid=0
+                non_corr_rids = {x for x in rids if x != 0}
+                stray = (not has_corr_n
+                         and not adj_entrance
+                         and len(non_corr_rids) <= 1)
+                assert not stray, (
+                    f"shape={shape} side={side} seed={seed}: "
+                    f"stray corridor at ({rr},{cc}) — "
+                    f"all 4-neighbors share same room (rids={rids})"
+                )

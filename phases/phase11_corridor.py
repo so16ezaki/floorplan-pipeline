@@ -705,8 +705,32 @@ class Phase11Corridor(BasePhase):
             # フィルタで 0 件 — typology mask に該当する PUB セルなし
             return False
 
-        # スコア: 玄関に近い + 部屋中心に近すぎない (端寄せ)
+        # 境界制約: 候補は donor 部屋の「ふち」(= 他部屋 / 玄関 / 既存廊下
+        # に 4-隣接) でなければならない。これが無いと LDK などの中央に
+        # ポツンと孤立廊下セルが carve されてしまう (例: C_center が
+        # 中央軸でフィルタするが軸上のセルが LDK 内部深部の場合)。
         er, ec = entrance
+
+        def _at_room_boundary(r: int, c: int) -> bool:
+            own_rid = int(room_id_grid[r, c])
+            for dr, dc in DIRS:
+                nr, nc = r + dr, c + dc
+                if not (0 <= nr < H and 0 <= nc < W):
+                    continue
+                if (nr, nc) == (er, ec):
+                    return True
+                if corridor_mask[nr, nc]:
+                    return True
+                if int(room_id_grid[nr, nc]) != own_rid:
+                    return True
+            return False
+
+        filtered = [cell for cell in filtered if _at_room_boundary(*cell)]
+        if not filtered:
+            # 境界候補なし — stray 廊下を避けるため signature carve を断念
+            return False
+
+        # スコア: 玄関に近い + 部屋中心に近すぎない (端寄せ)
 
         def score(cell):
             r, c = cell
