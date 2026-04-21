@@ -57,7 +57,7 @@ def _placed_types_with_cells(result):
 
 
 # ── 軽量: 代表 shape/side で必須部屋全種類が残る ─────────────
-@pytest.mark.parametrize("shape", ["rectangle", "L字", "細長", "平屋"])
+@pytest.mark.parametrize("shape", ["中", "L字", "細長", "平屋"])
 @pytest.mark.parametrize("side", ["south", "north"])
 def test_required_room_types_survive_to_phase11(shape, side):
     """軽量: 全必須部屋タイプ (玄関/LDK/浴室/トイレ/寝室) が
@@ -71,7 +71,7 @@ def test_required_room_types_survive_to_phase11(shape, side):
         f"placed types={sorted(survivors)}"
 
 
-@pytest.mark.parametrize("shape", ["rectangle", "L字", "細長", "平屋"])
+@pytest.mark.parametrize("shape", ["中", "L字", "細長", "平屋"])
 @pytest.mark.parametrize("side", ["south", "north"])
 def test_required_rooms_meet_min_cells_at_phase11(shape, side):
     """軽量: 必須部屋が min_cells を満たして最終化される (極端な縮退禁止)。
@@ -112,7 +112,7 @@ def test_thorough_required_rooms_present(shape, side):
 
 # ── 軽量: skipped に必須部屋が含まれないこと ─────────────────
 # ── 課題 2: 玄関 / 水回り max 制約テスト ─────────────────────
-@pytest.mark.parametrize("shape", ["rectangle", "L字", "細長", "平屋", "大平屋"])
+@pytest.mark.parametrize("shape", ["中", "L字", "細長", "平屋", "大平屋"])
 @pytest.mark.parametrize("side", ["south", "north", "east", "west"])
 def test_entrance_max_cells_respected(shape, side):
     """ハード: 玄関セル数が DEFAULT_ROOM_PROGRAM_AREA の max を超えない。
@@ -132,7 +132,7 @@ def test_entrance_max_cells_respected(shape, side):
     pytest.fail(f"{shape}/{side}: 玄関部屋なし")
 
 
-@pytest.mark.parametrize("shape", ["rectangle", "L字", "細長", "平屋", "大平屋"])
+@pytest.mark.parametrize("shape", ["中", "L字", "細長", "平屋", "大平屋"])
 @pytest.mark.parametrize("side", ["south", "north"])
 def test_wet_room_max_cells_respected(shape, side):
     """ハード: 浴室・トイレが program max を超えない (現実離れ防止)。"""
@@ -149,7 +149,7 @@ def test_wet_room_max_cells_respected(shape, side):
             f"{shape}/{side}: {room.get('room_name')} {n} > max {max_by_type[rt]}"
 
 
-@pytest.mark.parametrize("shape", ["rectangle", "L字", "細長"])
+@pytest.mark.parametrize("shape", ["中", "L字", "細長"])
 @pytest.mark.parametrize("side", ["south", "north"])
 def test_no_required_room_skipped(shape, side):
     """軽量: Phase 11 の skipped リストに核必須部屋 (玄関/LDK/浴室/トイレ/

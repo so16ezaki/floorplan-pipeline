@@ -1,0 +1,12 @@
+{
+    "obstruction":        {"south": 0.7, "east": 0.3},
+    "road_sides":         ["north"],
+    "noise_sides":        ["south"],
+    "view_sides":         {"east": 0.4},
+    "avoid_west_sun":     true,
+    "honor_kasou":        true,
+    "prefer_north_living": false,
+    "household_type":     "wfh",
+    "north_rotation_deg": 0,
+    "notes":              "南隣に 3 階建て、北に公園。東に桜並木あり"
+}

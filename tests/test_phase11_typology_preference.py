@@ -52,8 +52,8 @@ class TestPreferenceHardSafety:
         {"E_mixed": 2.0},
     ])
     def test_preference_light_no_ng1_ng3(self, pref):
-        """軽量: rectangle/south + 代表 preference で NG-1/NG-3 = 0。"""
-        r = _run("rectangle", "south", preference=pref)
+        """軽量: 中/south + 代表 preference で NG-1/NG-3 = 0。"""
+        r = _run("中", "south", preference=pref)
         hard = r["final"]["stats"].get("ハード違反", {})
         assert hard.get("NG-1", 0) == 0, f"preference={pref}: NG-1 違反"
         assert hard.get("NG-3", 0) == 0, f"preference={pref}: NG-3 違反"
@@ -125,8 +125,8 @@ class TestDeterminism:
     def test_fixed_seed_reproducible(self):
         """同一 seed + 同一 preference で結果が一致。"""
         pref = {"B_hall": 1.0}
-        r1 = _run("rectangle", "south", preference=pref, seed=42)
-        r2 = _run("rectangle", "south", preference=pref, seed=42)
+        r1 = _run("中", "south", preference=pref, seed=42)
+        r2 = _run("中", "south", preference=pref, seed=42)
         assert r1["final"]["stats"]["類型"] == r2["final"]["stats"]["類型"]
         assert (len(r1["final"]["corridor_cells"])
                 == len(r2["final"]["corridor_cells"]))
@@ -134,8 +134,8 @@ class TestDeterminism:
     def test_temperature_zero_deterministic(self):
         """typology_temperature=0 は完全決定論 (最大 weight の類型固定)。"""
         pref = {"B_hall": 1.5}
-        r1 = _run("rectangle", "south", preference=pref, temperature=0.0, seed=1)
-        r2 = _run("rectangle", "south", preference=pref, temperature=0.0, seed=99)
+        r1 = _run("中", "south", preference=pref, temperature=0.0, seed=1)
+        r2 = _run("中", "south", preference=pref, temperature=0.0, seed=99)
         # seed を変えても同じ類型になる (T=0 で argmax)
         assert r1["final"]["stats"]["類型"] == r2["final"]["stats"]["類型"]
 
@@ -143,12 +143,12 @@ class TestDeterminism:
 # ── Preference 効果 (好みの方向に分布が動く) ─────────────────
 class TestPreferenceEffect:
     def test_b_hall_preference_shifts_distribution(self):
-        """rectangle/south を 20 seeds でサンプリングし、
+        """中/south を 20 seeds でサンプリングし、
         preference={B_hall:+2.0} により B_hall 比率が default より上昇する。"""
         def dist(preference):
             counts = Counter()
             for s in range(20):
-                r = _run("rectangle", "south", preference=preference, seed=s)
+                r = _run("中", "south", preference=preference, seed=s)
                 counts[r["final"]["stats"]["類型"]] += 1
             return counts
         default = dist({})
@@ -163,9 +163,9 @@ class TestPreferenceEffect:
         低 temperature と組合せないと多様性維持。"""
         counts = Counter()
         for s in range(20):
-            r = _run("rectangle", "south",
+            r = _run("中", "south",
                      preference={"D_side": 10.0}, seed=s)
             counts[r["final"]["stats"]["類型"]] += 1
         # clamp が効いていれば D_side 以外も出る可能性を残す
-        # (D_side は rectangle で physically 不利なので実際出にくい)
+        # (D_side は 中 で physically 不利なので実際出にくい)
         assert sum(counts.values()) == 20  # 全て正常終了

@@ -181,7 +181,7 @@ def bias_typology_weights(base_weights: Dict[str, float],
 
     # ── B_hall: 小中敷地 + 南玄関 = 玄関ホール型が統計主流
     # docs §F-2: 50㎡級は 1LDK + 玄関ホール のコンパクト住宅主流
-    if area <= SMALL_AREA:  # ≒ 50㎡ 以下 (rectangle 4x4 等)
+    if area <= SMALL_AREA:  # ≒ 50㎡ 以下 (中 4x4 等)
         w["B_hall"] *= 2.0
     elif area <= MID_AREA:
         w["B_hall"] *= 1.8

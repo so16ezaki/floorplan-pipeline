@@ -3,3 +3,17 @@ __pycache__/
 *.pyo
 .pytest_cache/
 .venv/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Local-only Claude Code settings
+.claude/settings.local.json
+
+# Debug run artifacts (generated images / caches)
+debug/output/
+debug/cache/
+debug/*.png
+debug/*.svg
+debug/*.json

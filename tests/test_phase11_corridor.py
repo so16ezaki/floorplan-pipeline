@@ -274,7 +274,7 @@ class TestNaturalCorridorGeneration:
         assert len(corridor) >= min_cells, \
             f"{shape}: corridor {len(corridor)} セル (期待 >={min_cells})"
 
-    @pytest.mark.parametrize("shape", ["rectangle", "小"])
+    @pytest.mark.parametrize("shape", ["中", "小"])
     def test_small_site_may_omit_corridor(self, shape):
         """一般: 小敷地 (50㎡ 級, 1LDK 相当) は部屋隣接で接続され廊下不要も可。
         docs §F-2 統計: 50㎡級は廊下最小。corridor=0 でも仕様通り。"""
@@ -320,14 +320,14 @@ class TestNaturalCorridorGeneration:
 
     # ── 矩形 × 南玄関 × B_hall の玄関ホール carve 検証 ──────
     @pytest.mark.parametrize("seed", [1, 3, 5, 7, 11])
-    def test_small_rectangle_b_hall_produces_entrance_hall(self, seed):
+    def test_small_中_b_hall_produces_entrance_hall(self, seed):
         """B_hall 類型が選ばれた場合、矩形 53㎡ でも玄関ホール (corridor>=1)
         が生成される。docs §F-2 B ホール型は 50㎡級 1LDK 住宅で統計主流。
         実装: 隣接 PUB 部屋 (LDK) から 1-2 セルを借用して玄関隣のホール化。"""
         import numpy as np, random
         np.random.seed(seed); random.seed(seed)
         from pipeline import FloorplanPipeline
-        r = FloorplanPipeline().run(shape="rectangle", entrance_side="south",
+        r = FloorplanPipeline().run(shape="中", entrance_side="south",
                                     use_ga=False, collect_debug=False, seed=seed)
         final = r["final"]
         typ = final["stats"]["類型"]
@@ -336,14 +336,14 @@ class TestNaturalCorridorGeneration:
             assert n_cor >= 1, f"seed={seed}: B_hall 報告だが廊下 0 セル"
         # 玄関ホール専用テストなので他類型は skip OK (他は default で corridor=0 許容)
 
-    def test_small_rectangle_default_distribution_has_b_hall_majority(self):
+    def test_small_中_default_distribution_has_b_hall_majority(self):
         """矩形 53㎡ × south + default SiteContext を 40 seeds サンプリングし、
         B_hall (玄関ホール型) が最多類型として出ること。docs §F-2 で小敷地
         1LDK 住宅の主流は B_hall。"""
         from collections import Counter
         counts = Counter()
         for s in range(40):
-            r = self._run_full_seeded("rectangle", "south", s)
+            r = self._run_full_seeded("中", "south", s)
             counts[r["final"]["stats"]["類型"]] += 1
         b_ratio = counts.get("B_hall", 0) / 40
         assert b_ratio >= 0.30, \

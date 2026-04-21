@@ -93,7 +93,7 @@ class MyPhase03(BasePhase):
 
 pipe = FloorplanPipeline()
 pipe.register(3, MyPhase03())
-result = pipe.run(shape="rectangle")
+result = pipe.run(shape="中")
 ```
 
 詳細は `docs/INTERFACE.md` を参照。

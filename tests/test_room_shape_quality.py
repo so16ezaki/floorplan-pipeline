@@ -52,7 +52,7 @@ def _run(shape, side, seed=0):
 
 
 # ── ハード: 全部屋 rectangularity >= 0.4 ─────────────────────
-@pytest.mark.parametrize("shape", ["rectangle", "L字", "細長", "平屋"])
+@pytest.mark.parametrize("shape", ["中", "L字", "細長", "平屋"])
 @pytest.mark.parametrize("side", ["south", "north"])
 def test_hard_room_rectangularity_above_floor(shape, side):
     """ハード: 全部屋の rectangularity >= 0.33 (bbox 充足率 1/3)。
@@ -72,7 +72,7 @@ def test_hard_room_rectangularity_above_floor(shape, side):
 
 
 # ── ソフト: 居室 (LIVING/BEDROOM) は rectangularity >= 0.6 ────
-@pytest.mark.parametrize("shape", ["rectangle", "L字"])
+@pytest.mark.parametrize("shape", ["中", "L字"])
 @pytest.mark.parametrize("side", ["south", "north"])
 def test_soft_living_rooms_more_rectangular(shape, side):
     """ソフト: 居室 (LIVING/BEDROOM) は rectangularity >= 0.45。
@@ -97,7 +97,7 @@ def test_soft_living_rooms_more_rectangular(shape, side):
 
 
 # ── ハード: aspect_ratio が program max_ar を大幅超過しない ──
-@pytest.mark.parametrize("shape", ["rectangle", "L字", "細長", "平屋"])
+@pytest.mark.parametrize("shape", ["中", "L字", "細長", "平屋"])
 @pytest.mark.parametrize("side", ["south", "north"])
 def test_hard_aspect_ratio_within_program_limit(shape, side):
     """ハード: 部屋の aspect_ratio が program max_ar の 1.5 倍以内。

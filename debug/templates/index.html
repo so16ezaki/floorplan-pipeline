@@ -504,7 +504,7 @@ const SCORE_DSC = SCORE_SPEC.map(s => s.dsc);
 
 // ── State ──────────────────────────────────────────────────
 let DATA = {};      // { shape: [{phase,output},...] }
-let curShape = "rectangle";
+let curShape = "中";
 let curPhase = 0;   // index into phases array
 let curEntranceSide = "south";   // 玄関方位
 
@@ -516,7 +516,7 @@ let curEntranceSide = "south";   // 玄関方位
     DATA = j.shapes || {};
     buildShapeBtns();
     buildEntranceBtns();
-    setShape(Object.keys(DATA)[0] || "rectangle");
+    setShape(Object.keys(DATA)[0] || "中");
   } catch(e) {
     document.getElementById("phase-card").innerHTML =
       `<div style="color:var(--red);padding:20px">データ読み込みエラー: ${e}</div>`;
@@ -527,7 +527,7 @@ let curEntranceSide = "south";   // 玄関方位
 function buildShapeBtns() {
   const wrap = document.getElementById("shape-btns");
   const shapes = Object.keys(DATA);
-  const labels = {rectangle:"矩形 ▭","L字":"L字 ⌐",凸字:"凸字",凹字:"凹字","□字":"□字"};
+  const labels = {中:"中 ▭","L字":"L字 ⌐",凸字:"凸字",凹字:"凹字","□字":"□字",小:"小",細長:"細長",平屋:"平屋",大平屋:"大平屋"};
   wrap.innerHTML = shapes.map(s =>
     `<button class="shape-btn${s===curShape?' active':''}" onclick="setShape('${s}')">${labels[s]||s}</button>`
   ).join("");

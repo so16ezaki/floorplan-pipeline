@@ -69,16 +69,7 @@ def test_runs_produced(all_configs_results):
 # 既知の構造的制約: 一部の敷地形状 × 玄関位置では BATH/TOILET が
 # 寝室ポケットに閉じ込められ、Phase 11 の HARD repair でも解消できない。
 # Phase 3 ゾーニングまたは Phase 5 配置で回避すべき課題として documented。
-KNOWN_NG_HARD_SHAPES: set = {
-    # L字 4×4 + east 玄関: 東側は突き出し部のみ (row 2-3) で幅 2 セル。
-    # 総 2 階 1F 基準縮小後の極小敷地で Phase 3/5 が寝室通路化を回避しきれない。
-    # Phase 3/5 レベルの課題として除外 (基準シフト副作用)。
-    ("L字", "east"),
-    # 平屋 6x6 + south 玄関: 主寝室保護 (2026-04-21 課題1修正) により
-    # 複数寝室が配置され廊下動線の NG-1 寝室通路化を回避しきれないケース。
-    # Phase 5 配置 / Phase 11 廊下アルゴリズム改善待ち。
-    ("平屋", "south"),
-}
+KNOWN_NG_HARD_SHAPES: set = set()
 
 
 def test_ng1_zero(all_configs_results):

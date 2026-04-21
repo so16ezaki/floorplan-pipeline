@@ -58,7 +58,7 @@ def create_app(all_data: Dict[str, List[Dict[str, Any]]]) -> Any:
     @app.route("/api/run", methods=["POST"])
     def api_run():
         body  = request.get_json(force=True) or {}
-        shape = body.get("shape", "rectangle")
+        shape = body.get("shape", "中")
         use_ga = body.get("use_ga", True)
         entrance_side = body.get("entrance_side", "south")
         ctx_payload = body.get("site_context", {}) or {}

@@ -33,7 +33,7 @@ def test_pipeline_runs_no_ga(shape):
 
 def test_debug_log_covers_all_phases():
     pipe = FloorplanPipeline()
-    result = pipe.run(shape="rectangle", use_ga=False, collect_debug=True)
+    result = pipe.run(shape="中", use_ga=False, collect_debug=True)
     phase_nums = [entry["phase"] for entry in result["debug_log"]]
     # Phase 6 廃止。use_ga=False の場合 Phase 8 はスキップ。
     expected = {1, 2, 3, 4, 5, 7, 9, 10, 11}
@@ -53,14 +53,14 @@ def test_phase_replacement():
 
     pipe = FloorplanPipeline()
     pipe.register(1, WrappedPhase01())
-    pipe.run(shape="rectangle", use_ga=False, collect_debug=False)
+    pipe.run(shape="中", use_ga=False, collect_debug=False)
     assert called["flag"]
 
 
 @pytest.mark.slow
 def test_pipeline_runs_with_ga():
     pipe = FloorplanPipeline()
-    result = pipe.run(shape="rectangle", use_ga=True, collect_debug=False)
+    result = pipe.run(shape="中", use_ga=True, collect_debug=False)
     assert "final" in result
     assert 0.0 <= result["final"]["final_total"] <= 1.0
 
@@ -360,10 +360,15 @@ def test_phase11_does_not_violate_min_further(shape):
     で一部寝室が drop される (ユーザ指摘の課題 1: 必須部屋が Phase 11 まで
     生き残らない)。Phase 5 配置容量計算 / Phase 9 救済パスの改善が必要。
     """
-    if shape in ("大平屋", "L字"):
+    # 大平屋 は MAX_EXTRA_PRI_ROOMS=8 で複数寝室が追加されるが、敷地
+    # 212㎡ では全室を corridor で接続できず一部寝室が skipped に入る
+    # (救済失敗)。L字 は救済成功 (skipped=[]) するので xfail から外した
+    # (2026-04-21)。Phase 9/11 救済アルゴリズム改善で大平屋も passable に
+    # なるはず。
+    if shape == "大平屋":
         pytest.xfail(
-            "課題 1: BEDROOM 保護後、Phase 9/11 救済が時々 min を割る "
-            f"({shape}). Phase 9/11 救済アルゴリズム改善待ち。"
+            "課題 1: BEDROOM 保護後、Phase 9/11 救済が寝室を接続しきれず "
+            "skipped に残す。Phase 9/11 救済アルゴリズム改善待ち。"
             "主寝室自体は配置されるため必須部屋生存の観点では OK。")
     pipe = FloorplanPipeline()
     result = pipe.run(shape=shape, use_ga=True, collect_debug=True)

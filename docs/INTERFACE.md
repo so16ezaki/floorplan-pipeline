@@ -51,7 +51,7 @@
 
 | キー | 型 | 説明 |
 |------|-----|------|
-| `shape` | `str` | 敷地形状パターン名。`"rectangle"` \| `"L字"` \| `"凸字"` \| `"凹字"` \| `"□字"` |
+| `shape` | `str` | 敷地形状パターン名。`"中"` \| `"L字"` \| `"凸字"` \| `"凹字"` \| `"□字"` |
 | `coarse_h` | `int` | 粗グリッド行数（デフォルト 6） |
 | `coarse_w` | `int` | 粗グリッド列数（デフォルト 6） |
 | `cell_size_m` | `float` | 1セルの実寸 [m]（デフォルト 0.91） |
@@ -407,7 +407,7 @@ pipe = FloorplanPipeline()
 pipe.register(3, MyZoning())
 
 # 3. 実行
-result = pipe.run(shape="rectangle")
+result = pipe.run(shape="中")
 ```
 
 ## デバッガとの連携

@@ -1,7 +1,7 @@
 """
 Phase 11 typology distribution regression.
 
-On rectangle, bias in sampling could dominate. Because Phase 10's output
+On 中, bias in sampling could dominate. Because Phase 10's output
 usually already connects R without needing corridors, typology choice is
 driven mostly by softmax sampling. We therefore assert a lenient lower
 bound: at least 3 distinct typologies appear across 50 seeded runs.

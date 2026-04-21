@@ -377,6 +377,72 @@ class Phase05RoomPlacement(BasePhase):
                          if wet_mask[r, c] and site_mask[r, c]]
             pub_dist_wet_min = min(wet_dists) if wet_dists else 0
 
+        # LIVING 等の非水回り PUB 大部屋は、ENTRANCE (既に配置済) 等で
+        # PUB ゾーンが分断された場合、小さい側に seed を置くと Voronoi で
+        # 拡張できず余剰セルが PRI 側に吸収される (凹字/south 症状)。
+        # 対策: 同一 target_zone の「room_grid==0 かつ同ゾーン」連結成分を
+        # 求め、各セルに所属成分サイズを付与。LIVING 等の大部屋 (min>=16)
+        # は大きい成分を強く優先する。
+        comp_size_map = None
+        if (not is_wet and not soft_zone and own_min_cells >= 16
+                and target_zone == int(Zone.PUBLIC)):
+            # 先行配置 seed (ENTRANCE 等) の予想占有領域を BFS で予約。
+            # 目的: LIVING seed 時点で room_grid にはまだ seed 1 cell しか無く、
+            # 実際には ENTRANCE が 6 セル拡張してゾーンを分断する。
+            # 各 placed_seed について min_cells 分の BFS-ball を「占有予定」
+            # として同ゾーン内で予約 (最小保証で分断の早期検出)。
+            reserved = (room_grid != 0).copy()
+            for ps in placed_seeds:
+                sr, sc, pm = ps[0], ps[1], ps[2] if len(ps) >= 3 else 1
+                if not site_mask[sr, sc]:
+                    continue
+                # 同ゾーン BFS で pm セルを予約
+                qr = deque([(sr, sc)])
+                res = {(sr, sc)}
+                seed_zone = int(zone_grid[sr, sc])
+                while qr and len(res) < pm:
+                    cr, cc2 = qr.popleft()
+                    for dr, dc in ((-1,0),(1,0),(0,-1),(0,1)):
+                        nr, nc = cr+dr, cc2+dc
+                        if (0 <= nr < H and 0 <= nc < W
+                                and site_mask[nr, nc]
+                                and (nr, nc) not in res
+                                and int(zone_grid[nr, nc]) == seed_zone
+                                and len(res) < pm):
+                            res.add((nr, nc))
+                            qr.append((nr, nc))
+                for (cr, cc2) in res:
+                    reserved[cr, cc2] = True
+
+            comp_size_map = np.zeros((H, W), dtype=np.int32)
+            seen = np.zeros((H, W), dtype=bool)
+            for rr in range(H):
+                for cc in range(W):
+                    if seen[rr, cc]:
+                        continue
+                    if (not site_mask[rr, cc]
+                            or reserved[rr, cc]
+                            or int(zone_grid[rr, cc]) != int(target_zone)):
+                        seen[rr, cc] = True
+                        continue
+                    comp = []
+                    qq = deque([(rr, cc)])
+                    seen[rr, cc] = True
+                    while qq:
+                        cr, cc2 = qq.popleft()
+                        comp.append((cr, cc2))
+                        for dr, dc in ((-1,0),(1,0),(0,-1),(0,1)):
+                            nr, nc = cr+dr, cc2+dc
+                            if (0 <= nr < H and 0 <= nc < W
+                                    and not seen[nr, nc]
+                                    and site_mask[nr, nc]
+                                    and not reserved[nr, nc]
+                                    and int(zone_grid[nr, nc]) == int(target_zone)):
+                                seen[nr, nc] = True
+                                qq.append((nr, nc))
+                    for (cr, cc2) in comp:
+                        comp_size_map[cr, cc2] = len(comp)
+
         # 必要距離 = √min_cells (部屋を正方形と仮定した一辺の半分の 2 倍相当)
         # 2 seed 間の必要距離は両者の √min の和。不足分をペナルティ化。
         own_r = math.sqrt(max(1, own_min_cells))
@@ -397,6 +463,14 @@ class Phase05RoomPlacement(BasePhase):
                 s -= shortfall * 2.0  # 必要距離不足に比例して減点
             if not is_wet and wet_mask[r, c]:
                 s -= 0.3  # 通常部屋は wet エリアを避ける
+            if comp_size_map is not None:
+                # 大きな連結成分に属するセルを強く優先 (凹字対応)。
+                # 成分サイズが min_cells の半分未満ならその seed では min 到達
+                # 不可能 → 大きな負値で排除。
+                csz = int(comp_size_map[r, c])
+                if csz < own_min_cells // 2:
+                    s -= 100.0
+                s += csz * 1.0
             if is_wet and pub_dist is not None and pub_dist_wet_min <= 2:
                 # 凹字 east のように wet_mask 内に PUBLIC 隣接セル (pub_dist ≤ 2)
                 # が存在する敷地でのみ、遠い袋小路を強く避ける。
@@ -574,10 +648,14 @@ class Phase05RoomPlacement(BasePhase):
             w = max(cs) - min(cs) + 1
             ar = max(h, w) / max(min(h, w), 1)
             ar_pen = max(0, ar - max_ar_by_id[rid])
-            # 課題 3: いびつな部屋形状を抑制。rect = cells/bbox_area が
-            # 0.5 を割ると penalty 急増 (吸収後の rect で評価)。
+            # 課題 3 (2026-04-21 拡張): いびつな部屋形状を抑制。
+            # rect = cells/bbox_area < 0.6 で penalty 急増。
+            # BEDROOM は docs C-1 に「矩形 13-16㎡」と記載され、L字/凹型
+            # 主寝室は統計上稀。base weight を 8→12 に強化 (BEDROOM のみ)。
             rect = new_n / (h * w)
-            rect_pen = max(0.0, 0.6 - rect) * 8.0
+            rtype = int(room["room_type"])
+            base_w = 12.0 if rtype == int(RoomType.BEDROOM) else 8.0
+            rect_pen = max(0.0, 0.6 - rect) * base_w
             fairness = len(room["cells"]) * 0.05
             return (under_min_bonus + max_pen
                     + ar_pen * 2.0 + rect_pen + fairness)

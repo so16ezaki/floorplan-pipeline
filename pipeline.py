@@ -14,7 +14,7 @@ PHASE_REGISTRY にフェーズインスタンスを登録し、
 
   pipeline = FloorplanPipeline()
   pipeline.register(3, MyCustomPhase03())
-  result = pipeline.run("rectangle")
+  result = pipeline.run("中")
 ──────────────────────────────────────────────────────────────
 """
 from __future__ import annotations
@@ -126,7 +126,7 @@ class FloorplanPipeline:
 
     def run(
         self,
-        shape:         str   = "rectangle",
+        shape:         str   = "中",
         entrance:      tuple = None,
         entrance_side: str   = DEFAULT_ENTRANCE_SIDE,
         use_ga:        bool  = True,
@@ -140,7 +140,7 @@ class FloorplanPipeline:
         Parameters
         ----------
         shape : str
-            敷地形状 ("rectangle" | "L字" | "凸字" | "凹字" | "□字")
+            敷地形状 ("中" | "L字" | "凸字" | "凹字" | "□字")
         entrance : tuple, optional
             玄関座標。None の場合はデフォルト値を使用。
         use_ga : bool

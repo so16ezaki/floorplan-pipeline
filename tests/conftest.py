@@ -29,7 +29,7 @@ from phases import (  # noqa: E402
 )
 
 # SHAPE は COARSE_H/W (=6) と整合する「平屋」(6×6) を使用。
-# 基準 rectangle は 4×4 に再定義されたが、テストは 6×6 fixture を想定しているため。
+# 基準 中 は 4×4 に再定義されたが、テストは 6×6 fixture を想定しているため。
 SHAPE = "平屋"
 
 
